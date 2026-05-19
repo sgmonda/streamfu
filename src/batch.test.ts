@@ -2,6 +2,7 @@ import { assertEquals, assertThrows } from "asserts"
 import { batch } from "./batch.ts"
 import { createReadable } from "./createReadable.ts"
 import { list } from "./list.ts"
+import { pipe } from "./pipe.ts"
 
 Deno.test("batch()", async ({ step }) => {
   await step("groups chunks into arrays of given size", async () => {
@@ -34,5 +35,30 @@ Deno.test("batch()", async ({ step }) => {
 
   await step("throws RangeError when size is not an integer", () => {
     assertThrows(() => batch(createReadable([1, 2]), 1.5), RangeError)
+  })
+})
+
+Deno.test("batch() curried form", async ({ step }) => {
+  await step("batch(size) returns a function", () => {
+    assertEquals(typeof batch<number>(2), "function")
+  })
+
+  await step("curried form matches the direct form", async () => {
+    const input = [1, 2, 3, 4, 5]
+    assertEquals(
+      await list(batch<number>(2)(createReadable(input))),
+      await list(batch(createReadable(input), 2)),
+    )
+  })
+
+  await step("composes inside pipe()", async () => {
+    const result = await list(pipe(createReadable([1, 2, 3, 4, 5]), batch<number>(2)))
+    assertEquals(result, [[1, 2], [3, 4], [5]])
+  })
+
+  await step("validates size eagerly at curry time (before applying to stream)", () => {
+    assertThrows(() => batch<number>(0), RangeError)
+    assertThrows(() => batch<number>(-1), RangeError)
+    assertThrows(() => batch<number>(1.5), RangeError)
   })
 })
