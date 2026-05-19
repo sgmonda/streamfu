@@ -32,6 +32,17 @@ Functional stream utilities for JavaScript & TypeScript
 
 ---
 
+## Stability
+
+streamfu is in `0.x` and follows **stricter-than-SemVer** rules:
+
+- **Patch releases** (`0.x.y → 0.x.y+1`) never break the public API.
+- **Minor releases** (`0.x.0 → 0.x+1.0`) may include breaking changes — always called out as `BREAKING:` in the changelog.
+
+Pinning to `^0.9.x` is safe for patch updates. The full policy, current API status by group, deprecation rules, and the exit criteria for v1.0 live in [`STABILITY.md`](./STABILITY.md).
+
+---
+
 ## Why streamfu?
 
 Streams are one of the most powerful primitives in JavaScript. They handle infinite data, backpressure, and async flows — things arrays simply can't do.
