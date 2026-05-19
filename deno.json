@@ -25,6 +25,7 @@
     "./lines": "./src/lines.ts",
     "./list": "./src/list.ts",
     "./map": "./src/map.ts",
+    "./mapAsync": "./src/mapAsync.ts",
     "./merge": "./src/merge.ts",
     "./pipe": "./src/pipe.ts",
     "./range": "./src/generators/range.ts",

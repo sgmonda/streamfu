@@ -183,7 +183,7 @@ console.log(sumOfDoubledEvens) // 60
 
 ### Curried form (v0.9.0+)
 
-Every non-consuming transform (`map`, `filter`, `flat`, `flatMap`, `slice`, `splice`, `take`, `drop`, `tap`, `batch`) accepts two call shapes:
+Every non-consuming transform (`map`, `mapAsync`, `filter`, `flat`, `flatMap`, `slice`, `splice`, `take`, `drop`, `tap`, `batch`) accepts two call shapes:
 
 ```typescript
 // Direct: pass the stream as the first argument
@@ -206,6 +206,34 @@ The forms are interchangeable. The direct form is unchanged from prior versions 
 
 Consumers (`reduce`, `list`, `at`, `some`, `every`, `includes`, `indexOf`, `forEach`, `count`, `join`, `toBuffer`) are intentionally not curried — they return a `Promise`, so they don't fit `pipe`'s `(stream) => stream` shape.
 
+### Async work with bounded concurrency: `mapAsync` (v0.9.0+)
+
+`map` with an async function processes one chunk at a time — fine for CPU-bound transforms, slow for I/O. For pipelines that need parallel I/O (HTTP calls, DB lookups, file reads) use `mapAsync`:
+
+```typescript
+// 1000 fetches in batches of 10, output preserves input order
+const users = pipe(
+  userIds,
+  mapAsync((id) => fetch(`/api/users/${id}`).then((r) => r.json()), { concurrency: 10 }),
+)
+```
+
+| Option        | Default | Effect                                                                                |
+| ------------- | ------- | ------------------------------------------------------------------------------------- |
+| `concurrency` | `10`    | Max tasks in flight. Must be a positive integer (`Infinity` is rejected).             |
+| `ordered`     | `true`  | `true` preserves input order; `false` emits each chunk as soon as its task completes. |
+
+**When to use which:**
+
+| Use                           | Why                                                                                     |
+| ----------------------------- | --------------------------------------------------------------------------------------- |
+| `map(stream, async fn)`       | Sequential async work. Each chunk waits for the previous. Strict order, no parallelism. |
+| `mapAsync(stream, fn, opts?)` | Parallel I/O. Up to `concurrency` tasks in flight. Backpressure preserved end-to-end.   |
+
+Backpressure: `mapAsync` only reads from upstream when a pool slot is free, and total memory (in-flight tasks + buffered results awaiting emission) is bounded by `concurrency`. If the consumer slows down, the pool naturally throttles.
+
+Errors: the first task error aborts the stream and cancels the upstream. Tasks already in flight keep running but their results are discarded — `mapAsync` does not accept an `AbortSignal` today, so design your `fn` to be cheap-to-abandon if you expect errors.
+
 ---
 
 ## API Reference
@@ -227,6 +255,7 @@ These return a **new stream** — the original is not consumed.
 | Function                                 | Description                                                  |
 | ---------------------------------------- | ------------------------------------------------------------ |
 | `map(stream, ...fns)`                    | Transform each chunk (supports chaining multiple transforms) |
+| `mapAsync(stream, fn, opts?)`            | Async transform with bounded concurrency for I/O             |
 | `filter(stream, fn)`                     | Keep only chunks matching a predicate                        |
 | `tap(stream, fn)`                        | Run a side-effect on each chunk, forward chunks untouched    |
 | `flat(stream, depth?)`                   | Flatten a stream of arrays                                   |

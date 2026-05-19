@@ -30,7 +30,7 @@ The streamfu public API is everything exported from `mod.ts`. As of v0.9.0, ever
 
 | Group           | Status | Members                                                                                                |
 | --------------- | ------ | ------------------------------------------------------------------------------------------------------ |
-| Core transforms | Stable | `map`, `filter`, `flat`, `flatMap`, `slice`, `splice`, `take`, `drop`, `tap`, `batch`                  |
+| Core transforms | Stable | `map`, `mapAsync`, `filter`, `flat`, `flatMap`, `slice`, `splice`, `take`, `drop`, `tap`, `batch`      |
 | Consumers       | Stable | `reduce`, `list`, `at`, `some`, `every`, `includes`, `indexOf`, `forEach`, `count`, `join`, `toBuffer` |
 | Multi-stream    | Stable | `concat`, `zip`, `merge`, `branch`                                                                     |
 | Composition     | Stable | `pipe`                                                                                                 |
@@ -42,7 +42,7 @@ When a future release introduces an operator whose API needs more bake time befo
 
 ### Curried form for non-consuming operators
 
-Since v0.9.0, every non-consuming operator (`map`, `filter`, `flat`, `flatMap`, `slice`, `splice`, `take`, `drop`, `tap`, `batch`) supports both `op(stream, …args)` and the curried `op(…args)` → `(stream) => stream`. Both forms are part of the **Stable** surface: neither will be removed without a minor bump documented as `BREAKING:`. New non-consuming operators added in future minors are expected to follow the same dual-arity convention.
+Since v0.9.0, every non-consuming operator (`map`, `mapAsync`, `filter`, `flat`, `flatMap`, `slice`, `splice`, `take`, `drop`, `tap`, `batch`) supports both `op(stream, …args)` and the curried `op(…args)` → `(stream) => stream`. Both forms are part of the **Stable** surface: neither will be removed without a minor bump documented as `BREAKING:`. New non-consuming operators added in future minors are expected to follow the same dual-arity convention.
 
 ### Reserved-but-unimplemented names
 
