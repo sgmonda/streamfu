@@ -40,6 +40,10 @@ The streamfu public API is everything exported from `mod.ts`. As of v0.9.0, ever
 
 When a future release introduces an operator whose API needs more bake time before freezing, it will carry a `@experimental` JSDoc tag and appear under an "Experimental" row in this table. Experimental APIs may change signature or be removed in any minor — they're explicitly outside the strict-patch promise.
 
+### Curried form for non-consuming operators
+
+Since v0.9.0, every non-consuming operator (`map`, `filter`, `flat`, `flatMap`, `slice`, `splice`, `take`, `drop`, `tap`, `batch`) supports both `op(stream, …args)` and the curried `op(…args)` → `(stream) => stream`. Both forms are part of the **Stable** surface: neither will be removed without a minor bump documented as `BREAKING:`. New non-consuming operators added in future minors are expected to follow the same dual-arity convention.
+
 ### Reserved-but-unimplemented names
 
 `mod.ts` contains commented-out exports for `keys`, `lastIndexOf`, `pop`, `push`, `shift`, `with`. These names are **not reserved**: a user defining a local `keys()` function today is not in conflict with streamfu, and we make no promise about whether/when they ship. Treat them as ideas, not commitments.

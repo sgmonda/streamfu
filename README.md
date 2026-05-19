@@ -91,8 +91,8 @@ const readable = createReadable([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
 
 const stream = pipe(
   readable,
-  (r) => filter(r, (n) => n % 2 === 0),
-  (r) => map(r, (n) => n * 2),
+  filter((n) => n % 2 === 0),
+  map((n) => n * 2),
 )
 const results = await list(stream)
 ```
@@ -173,13 +173,38 @@ const numbers = createReadable([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
 // Compose transformations with pipe
 const stream = pipe(
   numbers,
-  (r) => filter(r, (n) => n % 2 === 0), // keep even: 2, 4, 6, 8, 10
-  (r) => map(r, (n) => n * 2), // double:   4, 8, 12, 16, 20
+  filter((n) => n % 2 === 0), // keep even: 2, 4, 6, 8, 10
+  map((n) => n * 2), // double:   4, 8, 12, 16, 20
 )
 const sumOfDoubledEvens = await reduce(stream, (a, b) => a + b, 0) // sum: 60
 
 console.log(sumOfDoubledEvens) // 60
 ```
+
+### Curried form (v0.9.0+)
+
+Every non-consuming transform (`map`, `filter`, `flat`, `flatMap`, `slice`, `splice`, `take`, `drop`, `tap`, `batch`) accepts two call shapes:
+
+```typescript
+// Direct: pass the stream as the first argument
+filter(stream, (n) => n > 0)
+map(stream, (n) => n * 2)
+
+// Curried: omit the stream, get back a (stream) => stream function
+filter((n) => n > 0)
+map((n) => n * 2)
+
+// Both compose with pipe, but the curried form reads like an Array.prototype chain
+pipe(
+  numbers,
+  filter((n) => n % 2 === 0),
+  map((n) => n * 2),
+)
+```
+
+The forms are interchangeable. The direct form is unchanged from prior versions — picking which to use is a style choice, not a migration step. `lines` already has the `(stream) => stream` shape and works directly inside `pipe(s, lines)` without a curried overload.
+
+Consumers (`reduce`, `list`, `at`, `some`, `every`, `includes`, `indexOf`, `forEach`, `count`, `join`, `toBuffer`) are intentionally not curried — they return a `Promise`, so they don't fit `pipe`'s `(stream) => stream` shape.
 
 ---
 
@@ -399,9 +424,9 @@ import { filter, list, map, pipe } from "@sgmonda/streamfu"
 
 const results = await list(pipe(
   numbersStream,
-  (r) => filter(r, (n) => n % 2 === 0),
-  (r) => map(r, (n) => n * 2),
-  (r) => map(r, (n) => `Value: ${n}`),
+  filter((n) => n % 2 === 0),
+  map((n) => n * 2),
+  map((n) => `Value: ${n}`),
 ))
 ```
 
@@ -709,8 +734,8 @@ import { forEach, map, pipe, range, splice } from "@sgmonda/streamfu"
 await forEach(
   pipe(
     range(1, 10),
-    (r) => splice(r, 3, 3, 99, 100),
-    (r) => map(r, (n) => n * 2),
+    splice(3, 3, 99, 100),
+    map((n) => n * 2),
   ),
   (value) => console.log(value),
 )
@@ -755,8 +780,8 @@ In streamfu, errors propagate automatically through chained operations. If a `ma
 // ✅ Errors propagate through the entire chain
 const stream = pipe(
   createReadable(data),
-  (r) => map(r, transformFn), // if this throws...
-  (r) => filter(r, predicateFn),
+  map(transformFn), // if this throws...
+  filter(predicateFn),
 )
 
 try {
@@ -797,8 +822,8 @@ await forEach(
   pipe(
     file,
     csvLines, // ReadableStream<string>
-    (r) => map(r, (line) => line.split(",")), // ReadableStream<string[]>
-    (r) => filter(r, (cols) => cols[1] === "active"),
+    map((line: string) => line.split(",")), // ReadableStream<string[]>
+    filter((cols) => cols[1] === "active"),
   ),
   (cols) => insertUser(cols),
 )
