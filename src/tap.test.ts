@@ -2,6 +2,7 @@ import { assertEquals, assertRejects } from "asserts"
 import { createReadable } from "./createReadable.ts"
 import { list } from "./list.ts"
 import { tap } from "./tap.ts"
+import { pipe } from "./pipe.ts"
 
 Deno.test("tap()", async ({ step }) => {
   await step("forwards every chunk untouched", async () => {
@@ -33,5 +34,34 @@ Deno.test("tap()", async ({ step }) => {
       if (chunk === 2) throw new Error("kaboom")
     })
     await assertRejects(() => list(stream), Error, "kaboom")
+  })
+})
+
+Deno.test("tap() curried form", async ({ step }) => {
+  await step("tap(fn) returns a function", () => {
+    assertEquals(typeof tap<number>(() => {}), "function")
+  })
+
+  await step("curried form forwards chunks and invokes the side-effect", async () => {
+    const seen: number[] = []
+    const stream = tap<number>((c) => {
+      seen.push(c)
+    })(createReadable([10, 20, 30]))
+    assertEquals(await list(stream), [10, 20, 30])
+    assertEquals(seen, [10, 20, 30])
+  })
+
+  await step("composes inside pipe()", async () => {
+    const seen: number[] = []
+    const result = await list(
+      pipe(
+        createReadable([1, 2, 3]),
+        tap<number>((c) => {
+          seen.push(c)
+        }),
+      ),
+    )
+    assertEquals(result, [1, 2, 3])
+    assertEquals(seen, [1, 2, 3])
   })
 })
