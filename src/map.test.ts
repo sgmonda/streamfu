@@ -2,6 +2,7 @@ import { assertEquals, assertRejects } from "asserts"
 import { map } from "./map.ts"
 import { createReadable } from "./createReadable.ts"
 import { list } from "./list.ts"
+import { pipe } from "./pipe.ts"
 
 const TEST_CASES = [{
   title: "double a list of numbers",
@@ -195,4 +196,59 @@ Deno.test("map()", async ({ step }) => {
       assertEquals(observed, expected)
     })
   }
+})
+
+Deno.test("map() curried form", async ({ step }) => {
+  await step("map(fn) returns a function", () => {
+    assertEquals(typeof map<number, number>((n) => n * 2), "function")
+  })
+
+  await step("single-transform curried matches direct form", async () => {
+    const input = [1, 2, 3]
+    const double = (n: number) => n * 2
+    assertEquals(
+      await list(map(double)(createReadable(input))),
+      await list(map(createReadable(input), double)),
+    )
+  })
+
+  await step("3-transform curried preserves type inference through the chain", async () => {
+    const result = await list(
+      map(
+        (s: string) => parseInt(s, 10),
+        (n: number) => n * 2,
+        (n: number) => `n=${n}`,
+      )(createReadable(["1", "2", "3"])),
+    )
+    assertEquals(result, ["n=2", "n=4", "n=6"])
+  })
+
+  await step("composes inside pipe()", async () => {
+    const result = await list(
+      pipe(
+        createReadable([1, 2, 3]),
+        map<number, number>((n) => n * 10),
+      ),
+    )
+    assertEquals(result, [10, 20, 30])
+  })
+
+  await step("variadic catch-all curried (10+ transforms) still works", async () => {
+    // Each transformer adds 1; 11 of them turns 0 → 11.
+    const inc = (n: number) => n + 1
+    const result = await list(
+      map(inc, inc, inc, inc, inc, inc, inc, inc, inc, inc, inc)(createReadable([0, 5])),
+    )
+    assertEquals(result, [11, 16])
+  })
+
+  await step("curried form receives the chunk index", async () => {
+    const seen: number[] = []
+    const stream = map<string, string>((c, i) => {
+      seen.push(i)
+      return c
+    })(createReadable(["a", "b", "c"]))
+    assertEquals(await list(stream), ["a", "b", "c"])
+    assertEquals(seen, [0, 1, 2])
+  })
 })
