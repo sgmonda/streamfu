@@ -1,10 +1,21 @@
 import { TransformStream } from "./system/stream.ts"
+import { isReadableStream } from "./system/isReadableStream.ts"
 
 /**
- * Mirrors `Array.prototype.splice`: removes `replaced` items starting at `start`
- * and inserts `newItems` at that position. If `start` is greater than or equal
- * to the stream length, items are appended at the end (matching how
- * `Array.prototype.splice` clamps `start` to `length`).
+ * Curried form: returns a function that splices a stream when applied later.
+ *
+ * @example pipe(stream, splice(2, 1, "a", "b"))
+ */
+export function splice<T>(
+  start: number,
+  replaced: number,
+  ...newItems: T[]
+): (readable: ReadableStream<T>) => ReadableStream<T>
+/**
+ * Direct form: mirrors `Array.prototype.splice`: removes `replaced` items
+ * starting at `start` and inserts `newItems` at that position. If `start` is
+ * greater than or equal to the stream length, items are appended at the end
+ * (matching how `Array.prototype.splice` clamps `start` to `length`).
  *
  * Unlike `Array.prototype.splice`, this function does not return the removed
  * items — it returns a new readable stream with the modified sequence.
@@ -20,11 +31,32 @@ import { TransformStream } from "./system/stream.ts"
  * @example const inserted = splice(readable, 2, 0, 'a', 'b') // insert without removing
  * @example const appended = splice(readable, 999, 0, 'x') // start beyond length: append
  */
-export const splice = <T>(
+export function splice<T>(
   readable: ReadableStream<T>,
   start: number,
   replaced: number,
   ...newItems: T[]
+): ReadableStream<T>
+export function splice<T>(
+  a: ReadableStream<T> | number,
+  b: number,
+  c?: number,
+  ...rest: T[]
+): ReadableStream<T> | ((readable: ReadableStream<T>) => ReadableStream<T>) {
+  if (isReadableStream(a)) {
+    return spliceImpl(a as ReadableStream<T>, b, c!, rest)
+  }
+  const start = a as number
+  const replaced = b
+  const newItems = c === undefined ? [] : [c as unknown as T, ...rest]
+  return (readable: ReadableStream<T>) => spliceImpl(readable, start, replaced, newItems)
+}
+
+const spliceImpl = <T>(
+  readable: ReadableStream<T>,
+  start: number,
+  replaced: number,
+  newItems: T[],
 ): ReadableStream<T> => {
   let index = 0
   let inserted = false
