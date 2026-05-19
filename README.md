@@ -20,6 +20,18 @@ Functional stream utilities for JavaScript & TypeScript
 
 ---
 
+## What streamfu is — and isn't
+
+**streamfu is** functional, array-like utilities for the [Web Streams API](https://developer.mozilla.org/en-US/docs/Web/API/Streams_API), plus a small set of time-based operators for real-world data pipelines. The mental model is `Array.prototype` extended to streams: `map`, `filter`, `reduce`, `pipe`, `concat`, `zip`, `branch`, `slice`. The temporal additions (`delay`, `throttle`, `debounce`, `bufferTime` — landing in upcoming releases) cover the cases where pure array-thinking isn't enough: SSE batching, debounced input streams, rate-limited fetch pipelines.
+
+**streamfu is not** a reactive programming library. There are **no Subjects**, no schedulers, no hot/cold stream model, no `multicast` / `combineLatest` / `withLatestFrom`. If you need those, you need RxJS — and streamfu won't try to replace it.
+
+**Use streamfu when** you're building data pipelines that flow chunks through transformations: NDJSON / CSV / JSONL ingest, `fetch()` streaming, database cursors, file processing, log aggregation, S3/R2 transform-and-upload. Especially when you want the same code to work on **Node, Deno, Bun, Cloudflare Workers and browsers** without changing imports.
+
+**Use RxJS (or similar) when** you're orchestrating events: UI state, multicast streams shared across subscribers, complex hot/cold semantics, schedulers, or anything where the producers are events rather than data chunks.
+
+---
+
 ## Why streamfu?
 
 Streams are one of the most powerful primitives in JavaScript. They handle infinite data, backpressure, and async flows — things arrays simply can't do.
@@ -702,6 +714,7 @@ await forEach(
 - **Functional & pure** — No side effects, no mutations. Every operation returns a new stream.
 - **Familiar API** — Mirrors `Array.prototype` methods. Zero learning curve.
 - **Universal** — Built on the [Web Streams API](https://developer.mozilla.org/en-US/docs/Web/API/Streams_API). Works in Node.js, Deno, Bun, and browsers.
+- **Scoped** — Data pipelines, not event systems. See [What streamfu is — and isn't](#what-streamfu-is--and-isnt).
 - **Type-safe** — Full TypeScript support with precise generics.
 - **Tested** — 100% code coverage. Every function, every edge case.
 

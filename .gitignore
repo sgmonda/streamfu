@@ -6,3 +6,7 @@ npm/
 examples/**/package-lock.json
 examples/**/pnpm-lock.yaml
 examples/**/yarn.lock
+
+# Local planning artifacts (meta-plan + per-step deep dives)
+META_PLAN.md
+plans/
