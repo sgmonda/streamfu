@@ -29,6 +29,7 @@
     "./mapAsync": "./src/mapAsync.ts",
     "./mapSettled": "./src/mapSettled.ts",
     "./merge": "./src/merge.ts",
+    "./partition": "./src/partition.ts",
     "./pipe": "./src/pipe.ts",
     "./range": "./src/generators/range.ts",
     "./reduce": "./src/reduce.ts",
