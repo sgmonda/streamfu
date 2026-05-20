@@ -309,6 +309,48 @@ const fetchWithRetry = async (id: string, attempts = 3): Promise<User> => {
 pipe(ids, mapAsync(fetchWithRetry, { concurrency: 10 }))
 ```
 
+### Partitioning: `partition` (v0.9.0+)
+
+`partition(stream, predicate)` classifies each chunk into one of two output streams in a single pass — `matching` (predicate truthy) and `nonMatching` (falsy). The predicate runs **exactly once per chunk**, even when it is async.
+
+```typescript
+// Triage NDJSON: valid records to the DB, invalid to a dead-letter log.
+const [valid, invalid] = partition(records, isValid)
+await Promise.all([
+  pipe(valid, mapAsync(saveToDb, { concurrency: 10 }), forEach(noop)),
+  pipe(invalid, forEach(logRejection)),
+])
+```
+
+Async predicates work the same way:
+
+```typescript
+const [authenticated, anonymous] = partition(requests, async (req) => {
+  const token = req.headers.get("authorization")
+  return token ? await verifyToken(token) : false
+})
+```
+
+> **Backpressure is shared between sides.** If consumer A is slower than consumer B, A throttles B — because the demultiplexer pauses upstream reads when either side is full. This is the honest trade-off for evaluating the predicate exactly once. If you need fully independent rates at the cost of memory, use `branch(s, 2)` and apply `filter` to each branch:
+>
+> ```typescript
+> const [a, b] = branch(records, 2)
+> const valid = filter(a, isValid)
+> const invalid = filter(b, async (r, i) => !(await isValid(r, i)))
+> ```
+>
+> `branch + filter` evaluates the predicate **twice per chunk** and buffers each side independently — divergent if the predicate has side effects or randomness, and unbounded memory if one side stalls. Prefer `partition` whenever the predicate is non-trivial or both sides will be consumed at comparable rates.
+
+The curried form is reusable across streams:
+
+```typescript
+const splitByPriority = partition<Event>((e) => e.priority > 5)
+const [hotA, coldA] = splitByPriority(streamA)
+const [hotB, coldB] = splitByPriority(streamB)
+```
+
+If the predicate or the upstream errors, **both** outputs terminate with that error.
+
 ---
 
 ## API Reference
@@ -334,6 +376,7 @@ These return a **new stream** — the original is not consumed.
 | `mapSettled(stream, fn, opts?)`          | Like `mapAsync` but never aborts — emits tagged results      |
 | `catchError(stream, handler)`            | Stream-level recovery: fallback chunk + close on error       |
 | `filter(stream, fn)`                     | Keep only chunks matching a predicate                        |
+| `partition(stream, fn)`                  | Split into `[matching, nonMatching]` in one pass             |
 | `tap(stream, fn)`                        | Run a side-effect on each chunk, forward chunks untouched    |
 | `flat(stream, depth?)`                   | Flatten a stream of arrays                                   |
 | `flatMap(stream, fn)`                    | Map + flatten in one step                                    |
