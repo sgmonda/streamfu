@@ -19,6 +19,8 @@
     "./flat": "./src/flat.ts",
     "./flatMap": "./src/flatMap.ts",
     "./forEach": "./src/forEach.ts",
+    "./groupBy": "./src/groupBy.ts",
+    "./groupConsecutive": "./src/groupConsecutive.ts",
     "./includes": "./src/includes.ts",
     "./indexOf": "./src/indexOf.ts",
     "./iterate": "./src/generators/iterate.ts",
