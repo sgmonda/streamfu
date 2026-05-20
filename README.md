@@ -183,7 +183,7 @@ console.log(sumOfDoubledEvens) // 60
 
 ### Curried form (v0.9.0+)
 
-Every non-consuming transform (`map`, `mapAsync`, `filter`, `flat`, `flatMap`, `slice`, `splice`, `take`, `drop`, `tap`, `batch`) accepts two call shapes:
+Every non-consuming transform (`map`, `mapAsync`, `mapSettled`, `catchError`, `filter`, `flat`, `flatMap`, `slice`, `splice`, `take`, `drop`, `tap`, `batch`) accepts two call shapes:
 
 ```typescript
 // Direct: pass the stream as the first argument
@@ -234,6 +234,81 @@ Backpressure: `mapAsync` only reads from upstream when a pool slot is free, and 
 
 Errors: the first task error aborts the stream and cancels the upstream. Tasks already in flight keep running but their results are discarded — `mapAsync` does not accept an `AbortSignal` today, so design your `fn` to be cheap-to-abandon if you expect errors.
 
+### Error recovery: `mapSettled` and `catchError` (v0.9.0+)
+
+A single `throw` in any transform aborts the whole pipeline. That is the wrong default for NDJSON ingest with the occasional malformed line, CSV with badly encoded rows, or `fetch` enrichment against a flaky API. streamfu offers two complementary operators:
+
+- **`mapSettled`** — like `mapAsync`, but converts per-chunk failures into tagged results instead of aborting. Each chunk produces a `SettledResult<A, B>`:
+
+  ```typescript
+  type SettledResult<A, B> =
+    | { status: "fulfilled"; value: B; chunk: A; index: number }
+    | { status: "rejected"; reason: unknown; chunk: A; index: number }
+  ```
+
+  The original `chunk` and `index` are preserved on both branches so you can log, requeue, or diff after the fact.
+
+  ```typescript
+  // Parse NDJSON tolerating bad lines.
+  const tagged = pipe(lines, mapSettled(JSON.parse))
+  for await (const r of tagged) {
+    if (r.status === "fulfilled") use(r.value)
+    else console.warn(`line ${r.index} failed:`, r.reason, "raw:", r.chunk)
+  }
+  ```
+
+  Defaults match `mapAsync`: `{ concurrency: 10, ordered: true }`. Upstream errors (i.e. the source itself errors, not the `fn`) still propagate — `mapSettled` only catches per-chunk failures.
+
+- **`catchError`** — stream-level recovery. When the upstream errors, the handler is invoked once with the error and may return a fallback chunk (emitted then the stream closes), return `undefined`/`void` (close silently), or throw to replace the original error.
+
+  ```typescript
+  const safe = pipe(
+    flakyStream,
+    catchError((e) => {
+      reportToSentry(e)
+      return { fallback: true } // emitted as a final chunk; stream closes
+    }),
+  )
+  ```
+
+  `catchError` fires once and closes the stream — it cannot resume reading. For per-chunk recovery (continue processing the rest), use `mapSettled`.
+
+#### Recipe: `skipErrors`
+
+streamfu does not export `skipErrors` as its own symbol — it is a three-line composition over `mapSettled`:
+
+```typescript
+import { filter, map, mapSettled, type SettledResult } from "@sgmonda/streamfu"
+
+const skipErrors = <A, B>(fn: (a: A, i: number) => B | Promise<B>) => (stream: ReadableStream<A>) =>
+  pipe(
+    stream,
+    mapSettled<A, B>(fn),
+    filter((r: SettledResult<A, B>) => r.status === "fulfilled"),
+    map((r) => (r as Extract<SettledResult<A, B>, { status: "fulfilled" }>).value),
+  )
+```
+
+#### `retry` is not in v0.9.0
+
+A `retry(stream, fn, { times, delay, backoff })` operator is on the roadmap but is its own design problem (backoff strategies, jitter, transient-vs-permanent predicates, cancellation, interaction with `mapAsync.concurrency`). Until it ships, retry manually inside the transform:
+
+```typescript
+const fetchWithRetry = async (id: string, attempts = 3): Promise<User> => {
+  for (let i = 0; i < attempts; i++) {
+    try {
+      return await fetchUser(id)
+    } catch (e) {
+      if (i === attempts - 1) throw e
+      await sleep(2 ** i * 100)
+    }
+  }
+  throw new Error("unreachable")
+}
+
+pipe(ids, mapAsync(fetchWithRetry, { concurrency: 10 }))
+```
+
 ---
 
 ## API Reference
@@ -256,6 +331,8 @@ These return a **new stream** — the original is not consumed.
 | ---------------------------------------- | ------------------------------------------------------------ |
 | `map(stream, ...fns)`                    | Transform each chunk (supports chaining multiple transforms) |
 | `mapAsync(stream, fn, opts?)`            | Async transform with bounded concurrency for I/O             |
+| `mapSettled(stream, fn, opts?)`          | Like `mapAsync` but never aborts — emits tagged results      |
+| `catchError(stream, handler)`            | Stream-level recovery: fallback chunk + close on error       |
 | `filter(stream, fn)`                     | Keep only chunks matching a predicate                        |
 | `tap(stream, fn)`                        | Run a side-effect on each chunk, forward chunks untouched    |
 | `flat(stream, depth?)`                   | Flatten a stream of arrays                                   |
