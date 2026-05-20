@@ -35,6 +35,7 @@
     "./pipe": "./src/pipe.ts",
     "./range": "./src/generators/range.ts",
     "./reduce": "./src/reduce.ts",
+    "./scan": "./src/scan.ts",
     "./slice": "./src/slice.ts",
     "./some": "./src/some.ts",
     "./splice": "./src/splice.ts",
