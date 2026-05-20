@@ -2,6 +2,7 @@ import { assertEquals, assertRejects } from "asserts"
 import { createReadable } from "./createReadable.ts"
 import { scan } from "./scan.ts"
 import { list } from "./list.ts"
+import { pipe } from "./pipe.ts"
 
 Deno.test("scan() basic cases", async ({ step }) => {
   await step("empty stream → 0 emissions, closes cleanly", async () => {
@@ -97,6 +98,48 @@ Deno.test("scan() count-preservation: N chunks → N emissions", async () => {
   assertEquals(out.length, N)
   // Last emission must equal sum 1..N = N*(N+1)/2.
   assertEquals(out[N - 1], (N * (N + 1)) / 2)
+})
+
+Deno.test("scan() curried form", async ({ step }) => {
+  await step("scan(fn, init) returns a function", () => {
+    const running = scan<number, number>((acc, n) => acc + n, 0)
+    assertEquals(typeof running, "function")
+  })
+
+  await step("curried applied later matches direct form", async () => {
+    const input = [1, 2, 3, 4]
+    const direct = await list(scan(createReadable(input), (acc, n) => acc + n, 0))
+    const curried = await list(scan<number, number>((acc, n) => acc + n, 0)(createReadable(input)))
+    assertEquals(curried, direct)
+    assertEquals(curried, [1, 3, 6, 10])
+  })
+
+  await step("composes inside pipe()", async () => {
+    const out = await list(
+      pipe(
+        createReadable([1, 2, 3]),
+        scan<number, number>((acc, n) => acc + n, 0),
+      ),
+    )
+    assertEquals(out, [1, 3, 6])
+  })
+
+  await step("curried function reusable across streams (each invocation has its own acc)", async () => {
+    const running = scan<number, number>((acc, n) => acc + n, 0)
+    const a = await list(running(createReadable([1, 2, 3])))
+    const b = await list(running(createReadable([10, 20, 30])))
+    assertEquals(a, [1, 3, 6])
+    assertEquals(b, [10, 30, 60])
+  })
+
+  await step("curried preserves accumulator type distinct from chunk type", async () => {
+    type Item = { size: number }
+    const items: Item[] = [{ size: 1 }, { size: 4 }]
+    const out = await list(
+      scan<Item, number>((acc, x) => acc + x.size, 0)(createReadable(items)),
+    )
+    assertEquals(out, [1, 5])
+  })
 })
 
 Deno.test("scan() mutation footgun: emitting same reference shows same object N times", async () => {
