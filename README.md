@@ -183,7 +183,7 @@ console.log(sumOfDoubledEvens) // 60
 
 ### Curried form (v0.9.0+)
 
-Every non-consuming transform (`map`, `mapAsync`, `mapSettled`, `catchError`, `filter`, `flat`, `flatMap`, `slice`, `splice`, `take`, `drop`, `tap`, `batch`, `partition`, `groupConsecutive`) accepts two call shapes:
+Every non-consuming transform (`map`, `mapAsync`, `mapSettled`, `catchError`, `filter`, `flat`, `flatMap`, `slice`, `splice`, `take`, `drop`, `tap`, `batch`, `partition`, `groupConsecutive`, `unique`, `uniqueConsecutive`) accepts two call shapes:
 
 ```typescript
 // Direct: pass the stream as the first argument
@@ -397,6 +397,51 @@ const [todayB, ...] = runByDay(streamB)
 
 `groupBy` has no curried form — consumers don't, by convention (see `STABILITY.md`).
 
+### Deduplication: `unique` and `uniqueConsecutive` (v0.9.0+)
+
+Same shape as the grouping pair: pick based on whether you need global dedup (O(n) memory) or just runs of consecutive duplicates (O(1) memory).
+
+| Need                                          | Use                 | Memory         | Equality            |
+| --------------------------------------------- | ------------------- | -------------- | ------------------- |
+| Dedup globally by key                         | `unique`            | O(unique keys) | SameValueZero (Set) |
+| Suppress consecutive same-key duplicates only | `uniqueConsecutive` | O(1)           | `===`               |
+
+**`unique(stream, keyFn?): ReadableStream<T>`** keeps an internal `Set` and emits the first occurrence of each key. `keyFn` is optional — when omitted, chunks are compared by identity:
+
+```typescript
+// Dedup primitives.
+const ids = await list(unique(idStream))
+
+// Dedup by id, keeping the first occurrence of each event.
+const events = pipe(rawEvents, unique((e) => e.id))
+
+// Async keys work the same way.
+const canonical = pipe(records, unique(async (r) => await canonicalKey(r)))
+```
+
+**`uniqueConsecutive(stream, keyFn?): ReadableStream<T>`** remembers only the last key and drops a chunk whose key matches it. Memory is O(1), so it scales to streams that don't fit in RAM:
+
+```typescript
+// SSE: don't re-emit messages with the same signal as the previous one.
+const dedup = pipe(sse, uniqueConsecutive((m) => m.signal))
+```
+
+> **Different `NaN` semantics.** `unique` uses `Set` equality (SameValueZero), so two `NaN` chunks collapse to one. `uniqueConsecutive` compares with `===`, so two consecutive `NaN` chunks **both pass through**. If you need Set semantics on consecutive duplicates too, normalize upstream (`map(x => Number.isNaN(x) ? "NaN" : x)`) before deduping.
+
+> **`uniqueConsecutive` on unordered input** lets the same key pass through multiple times — one chunk per non-contiguous run. That is intentional; use `unique` if you need global deduplication.
+
+Both operators support the curried form:
+
+```typescript
+const dedupById = unique<Event, string>((e) => e.id)
+const a = dedupById(streamA)
+const b = dedupById(streamB) // each call gets an independent Set
+
+const dropRepeats = uniqueConsecutive<number>()
+```
+
+If `keyFn` or the upstream errors, the resulting stream errors.
+
 ---
 
 ## API Reference
@@ -424,6 +469,8 @@ These return a **new stream** — the original is not consumed.
 | `filter(stream, fn)`                     | Keep only chunks matching a predicate                        |
 | `partition(stream, fn)`                  | Split into `[matching, nonMatching]` in one pass             |
 | `groupConsecutive(stream, keyFn)`        | Emit `[key, run]` tuples for consecutive same-key chunks     |
+| `unique(stream, keyFn?)`                 | Dedup globally by key (O(unique keys) memory, Set semantics) |
+| `uniqueConsecutive(stream, keyFn?)`      | Drop consecutive same-key duplicates only (O(1) memory)      |
 | `tap(stream, fn)`                        | Run a side-effect on each chunk, forward chunks untouched    |
 | `flat(stream, depth?)`                   | Flatten a stream of arrays                                   |
 | `flatMap(stream, fn)`                    | Map + flatten in one step                                    |

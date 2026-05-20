@@ -28,13 +28,13 @@ The strict-patch rule is the concrete commitment that matters most today: if you
 
 The streamfu public API is everything exported from `mod.ts`. As of v0.9.0, every operator below is **Stable**: it follows the versioning policy above and won't be removed or have its signature broken without a minor bump and a `BREAKING:` entry in the changelog.
 
-| Group           | Status | Members                                                                                                                                           |
-| --------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Core transforms | Stable | `map`, `mapAsync`, `mapSettled`, `catchError`, `filter`, `flat`, `flatMap`, `slice`, `splice`, `take`, `drop`, `tap`, `batch`, `groupConsecutive` |
-| Consumers       | Stable | `reduce`, `list`, `at`, `some`, `every`, `includes`, `indexOf`, `forEach`, `count`, `join`, `toBuffer`, `groupBy`                                 |
-| Multi-stream    | Stable | `concat`, `zip`, `merge`, `branch`, `partition`                                                                                                   |
-| Composition     | Stable | `pipe`                                                                                                                                            |
-| Sources         | Stable | `createReadable`, `createWritable`, `iterate`, `range`, `words`, `lines`                                                                          |
+| Group           | Status | Members                                                                                                                                                                          |
+| --------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Core transforms | Stable | `map`, `mapAsync`, `mapSettled`, `catchError`, `filter`, `flat`, `flatMap`, `slice`, `splice`, `take`, `drop`, `tap`, `batch`, `groupConsecutive`, `unique`, `uniqueConsecutive` |
+| Consumers       | Stable | `reduce`, `list`, `at`, `some`, `every`, `includes`, `indexOf`, `forEach`, `count`, `join`, `toBuffer`, `groupBy`                                                                |
+| Multi-stream    | Stable | `concat`, `zip`, `merge`, `branch`, `partition`                                                                                                                                  |
+| Composition     | Stable | `pipe`                                                                                                                                                                           |
+| Sources         | Stable | `createReadable`, `createWritable`, `iterate`, `range`, `words`, `lines`                                                                                                         |
 
 **Experimental:** none in v0.9.0.
 
@@ -42,7 +42,7 @@ When a future release introduces an operator whose API needs more bake time befo
 
 ### Curried form for non-consuming operators
 
-Since v0.9.0, every non-consuming operator (`map`, `mapAsync`, `mapSettled`, `catchError`, `filter`, `flat`, `flatMap`, `slice`, `splice`, `take`, `drop`, `tap`, `batch`, `partition`, `groupConsecutive`) supports both `op(stream, …args)` and the curried `op(…args)` → `(stream) => stream(s)`. Both forms are part of the **Stable** surface: neither will be removed without a minor bump documented as `BREAKING:`. New non-consuming operators added in future minors are expected to follow the same dual-arity convention.
+Since v0.9.0, every non-consuming operator (`map`, `mapAsync`, `mapSettled`, `catchError`, `filter`, `flat`, `flatMap`, `slice`, `splice`, `take`, `drop`, `tap`, `batch`, `partition`, `groupConsecutive`, `unique`, `uniqueConsecutive`) supports both `op(stream, …args)` and the curried `op(…args)` → `(stream) => stream(s)`. Both forms are part of the **Stable** surface: neither will be removed without a minor bump documented as `BREAKING:`. New non-consuming operators added in future minors are expected to follow the same dual-arity convention.
 
 Consumers (`reduce`, `list`, `at`, `some`, `every`, `forEach`, `includes`, `indexOf`, `count`, `join`, `toBuffer`, `groupBy`) intentionally do **not** carry a curried form — `op(args)(stream)` would be valid but rare, and the asymmetry keeps the surface honest about what is and isn't a pipeline-friendly transform.
 
