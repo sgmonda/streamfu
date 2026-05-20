@@ -183,7 +183,7 @@ console.log(sumOfDoubledEvens) // 60
 
 ### Curried form (v0.9.0+)
 
-Every non-consuming transform (`map`, `mapAsync`, `mapSettled`, `catchError`, `filter`, `flat`, `flatMap`, `slice`, `splice`, `take`, `drop`, `tap`, `batch`) accepts two call shapes:
+Every non-consuming transform (`map`, `mapAsync`, `mapSettled`, `catchError`, `filter`, `flat`, `flatMap`, `slice`, `splice`, `take`, `drop`, `tap`, `batch`, `partition`, `groupConsecutive`) accepts two call shapes:
 
 ```typescript
 // Direct: pass the stream as the first argument
@@ -351,6 +351,52 @@ const [hotB, coldB] = splitByPriority(streamB)
 
 If the predicate or the upstream errors, **both** outputs terminate with that error.
 
+### Grouping: `groupBy` and `groupConsecutive` (v0.9.0+)
+
+Two operators with disjoint responsibilities — pick the one that matches your data shape and memory budget:
+
+| Need                                        | Use                                                             | Memory         |
+| ------------------------------------------- | --------------------------------------------------------------- | -------------- |
+| Eager `Map<K, T[]>`, dataset fits in RAM    | `groupBy`                                                       | O(n)           |
+| Streaming runs by key, input ordered by key | `groupConsecutive`                                              | O(largest run) |
+| Streaming runs over an unordered input      | sort upstream, then `groupConsecutive`; or `groupBy` if it fits | varies         |
+
+**`groupBy(stream, keyFn): Promise<Map<K, T[]>>`** is a consumer — it reads the entire stream into memory and returns a `Map` keyed by `keyFn`. Insertion order is preserved inside each bucket. The bucket is mutated in place, so a stream with one dominant key stays O(n), not O(n²). Supports async `keyFn`:
+
+```typescript
+const byCountry = await groupBy(users, (u) => u.country)
+for (const [country, list] of byCountry) {
+  console.log(country, list.length)
+}
+
+const byCanonical = await groupBy(records, async (r) => canonicalKey(r))
+```
+
+**`groupConsecutive(stream, keyFn): ReadableStream<readonly [K, T[]]>`** is a transform — it emits one `[key, chunks]` tuple every time the key changes, and a final tuple on close. Memory stays at the size of the largest run, so it scales to streams that don't fit in RAM as long as the input is ordered by key:
+
+```typescript
+// CSV rows pre-sorted by country → one [country, rows] emission per country.
+for await (const [country, rows] of groupConsecutive(csvRows, (r) => r.country)) {
+  await processCountry(country, rows)
+}
+```
+
+> **Keys are compared with `===`.** Two distinct objects with the same shape count as different keys. If you need structural equality, normalize to a primitive upstream (e.g. `map(x => ({ ...x, _key: hash(x) }))` then group by `_key`).
+
+> **`groupConsecutive` on unordered input** emits the same key multiple times — one tuple per non-contiguous run. That is intentional and the reason the operator is named "consecutive" rather than "by". Use `groupBy` (or sort upstream first) when you need uniqueness.
+
+If the upstream or `keyFn` errors, the partial run in `groupConsecutive` is **not** emitted — the resulting stream errors immediately. `groupBy`'s promise rejects with the same error.
+
+The curried form of `groupConsecutive` follows the B.1 convention:
+
+```typescript
+const runByDay = groupConsecutive<Event, string>((e) => e.day)
+const [todayA, ...] = runByDay(streamA)
+const [todayB, ...] = runByDay(streamB)
+```
+
+`groupBy` has no curried form — consumers don't, by convention (see `STABILITY.md`).
+
 ---
 
 ## API Reference
@@ -377,6 +423,7 @@ These return a **new stream** — the original is not consumed.
 | `catchError(stream, handler)`            | Stream-level recovery: fallback chunk + close on error       |
 | `filter(stream, fn)`                     | Keep only chunks matching a predicate                        |
 | `partition(stream, fn)`                  | Split into `[matching, nonMatching]` in one pass             |
+| `groupConsecutive(stream, keyFn)`        | Emit `[key, run]` tuples for consecutive same-key chunks     |
 | `tap(stream, fn)`                        | Run a side-effect on each chunk, forward chunks untouched    |
 | `flat(stream, depth?)`                   | Flatten a stream of arrays                                   |
 | `flatMap(stream, fn)`                    | Map + flatten in one step                                    |
@@ -400,6 +447,7 @@ These **consume the stream** — it cannot be reused afterward.
 | Function                   | Description                                        |
 | -------------------------- | -------------------------------------------------- |
 | `reduce(stream, fn, init)` | Reduce to a single value                           |
+| `groupBy(stream, keyFn)`   | Eager `Map<K, T[]>` keyed by `keyFn` (O(n) memory) |
 | `list(stream)`             | Collect all chunks into an array                   |
 | `count(stream)`            | Count the number of chunks                         |
 | `some(stream, fn)`         | Check if any chunk matches                         |
