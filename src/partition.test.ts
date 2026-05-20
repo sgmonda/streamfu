@@ -169,3 +169,56 @@ Deno.test("partition() return type", async () => {
   assertEquals(mList, [2, 3])
   assertEquals(nmList, [1])
 })
+
+Deno.test("partition() curried form", async ({ step }) => {
+  await step("partition(fn) returns a function", () => {
+    const splitEven = partition<number>((n) => n % 2 === 0)
+    assertEquals(typeof splitEven, "function")
+  })
+
+  await step("partition(fn) applied later produces the same result as the direct form", async () => {
+    const input = [1, 2, 3, 4, 5, 6]
+    const fn = (n: number) => n % 2 === 0
+
+    const [directM, directNM] = partition(createReadable(input), fn)
+    const [curriedM, curriedNM] = partition(fn)(createReadable(input))
+
+    const [dM, dNM, cM, cNM] = await Promise.all([
+      list(directM),
+      list(directNM),
+      list(curriedM),
+      list(curriedNM),
+    ])
+    assertEquals(cM, dM)
+    assertEquals(cNM, dNM)
+    assertEquals(cM, [2, 4, 6])
+    assertEquals(cNM, [1, 3, 5])
+  })
+
+  await step("curried predicate receives chunk index", async () => {
+    const seen: number[] = []
+    const splitByIndex = partition<string>((_, i) => {
+      seen.push(i)
+      return i % 2 === 0
+    })
+    const [m, nm] = splitByIndex(createReadable(["a", "b", "c", "d"]))
+    const [mList, nmList] = await Promise.all([list(m), list(nm)])
+    assertEquals(mList, ["a", "c"])
+    assertEquals(nmList, ["b", "d"])
+    assertEquals(seen, [0, 1, 2, 3])
+  })
+
+  await step("curried function is reusable across streams", async () => {
+    const splitEven = partition<number>((n) => n % 2 === 0)
+
+    const [m1, nm1] = splitEven(createReadable([1, 2, 3, 4]))
+    const [m1List, nm1List] = await Promise.all([list(m1), list(nm1)])
+    assertEquals(m1List, [2, 4])
+    assertEquals(nm1List, [1, 3])
+
+    const [m2, nm2] = splitEven(createReadable([10, 11, 12]))
+    const [m2List, nm2List] = await Promise.all([list(m2), list(nm2)])
+    assertEquals(m2List, [10, 12])
+    assertEquals(nm2List, [11])
+  })
+})

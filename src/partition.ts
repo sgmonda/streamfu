@@ -1,10 +1,23 @@
 import { TransformStream } from "./system/stream.ts"
+import { isReadableStream } from "./system/isReadableStream.ts"
 
 type IPredicate<T> = (chunk: T, i: number) => boolean | Promise<boolean>
+type IPartitioned<T> = readonly [ReadableStream<T>, ReadableStream<T>]
 
 /**
- * Splits a stream into two by a predicate. Each chunk is evaluated **once** and
- * routed to either `matching` (predicate truthy) or `nonMatching` (falsy).
+ * Curried form: returns a function that partitions a stream when applied later.
+ * Useful inside `pipe(stream, …)` or to reuse a predicate across streams. Note
+ * that `partition` is 1→2 by design, so it cannot be chained inside `pipe`.
+ *
+ * @example const splitByPriority = partition<Event>((e) => e.priority > 5)
+ */
+export function partition<T>(
+  fn: IPredicate<T>,
+): (readable: ReadableStream<T>) => IPartitioned<T>
+/**
+ * Direct form: splits a stream into two by a predicate. Each chunk is evaluated
+ * **once** and routed to either `matching` (predicate truthy) or `nonMatching`
+ * (falsy).
  *
  * Backpressure is shared: if one consumer is slower than the other, the
  * demultiplexer pauses upstream reads — which slows down both sides. If you
@@ -21,7 +34,17 @@ type IPredicate<T> = (chunk: T, i: number) => boolean | Promise<boolean>
 export function partition<T>(
   readable: ReadableStream<T>,
   fn: IPredicate<T>,
-): readonly [ReadableStream<T>, ReadableStream<T>] {
+): IPartitioned<T>
+export function partition<T>(
+  a: ReadableStream<T> | IPredicate<T>,
+  b?: IPredicate<T>,
+): IPartitioned<T> | ((readable: ReadableStream<T>) => IPartitioned<T>) {
+  if (isReadableStream(a)) return partitionImpl(a as ReadableStream<T>, b!)
+  const fn = a as IPredicate<T>
+  return (readable: ReadableStream<T>) => partitionImpl(readable, fn)
+}
+
+const partitionImpl = <T>(readable: ReadableStream<T>, fn: IPredicate<T>): IPartitioned<T> => {
   const tsM = new TransformStream<T, T>()
   const tsNM = new TransformStream<T, T>()
   const wM = tsM.writable.getWriter()
