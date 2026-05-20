@@ -1,12 +1,22 @@
 import { TransformStream } from "./system/stream.ts"
+import { isReadableStream } from "./system/isReadableStream.ts"
 
 type IKeyFn<T, K> = (chunk: T, i: number) => K | Promise<K>
 
 /**
- * Groups consecutive chunks that share the same key into runs. Each time
- * `keyFn` produces a key different from the previous one, the current run is
- * emitted as `readonly [key, chunks]` and a new run starts. The last run is
- * emitted when the upstream closes.
+ * Curried form: returns a function that applies `groupConsecutive` when given
+ * a stream. Useful inside `pipe(stream, …)` or to reuse a keyFn across streams.
+ *
+ * @example pipe(csvRows, groupConsecutive((r) => r.country))
+ */
+export function groupConsecutive<T, K>(
+  keyFn: IKeyFn<T, K>,
+): (readable: ReadableStream<T>) => ReadableStream<readonly [K, T[]]>
+/**
+ * Direct form: groups consecutive chunks that share the same key into runs.
+ * Each time `keyFn` produces a key different from the previous one, the
+ * current run is emitted as `readonly [key, chunks]` and a new run starts.
+ * The last run is emitted when the upstream closes.
  *
  * Memory is O(largest run): only the run currently being built is held.
  *
@@ -31,7 +41,20 @@ type IKeyFn<T, K> = (chunk: T, i: number) => K | Promise<K>
  *   await processCountry(country, rows)
  * }
  */
-export const groupConsecutive = <T, K>(
+export function groupConsecutive<T, K>(
+  readable: ReadableStream<T>,
+  keyFn: IKeyFn<T, K>,
+): ReadableStream<readonly [K, T[]]>
+export function groupConsecutive<T, K>(
+  a: ReadableStream<T> | IKeyFn<T, K>,
+  b?: IKeyFn<T, K>,
+): ReadableStream<readonly [K, T[]]> | ((readable: ReadableStream<T>) => ReadableStream<readonly [K, T[]]>) {
+  if (isReadableStream(a)) return groupConsecutiveImpl(a as ReadableStream<T>, b!)
+  const keyFn = a as IKeyFn<T, K>
+  return (readable: ReadableStream<T>) => groupConsecutiveImpl(readable, keyFn)
+}
+
+const groupConsecutiveImpl = <T, K>(
   readable: ReadableStream<T>,
   keyFn: IKeyFn<T, K>,
 ): ReadableStream<readonly [K, T[]]> => {

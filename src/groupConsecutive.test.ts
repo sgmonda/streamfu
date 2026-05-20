@@ -2,6 +2,7 @@ import { assertEquals, assertRejects } from "asserts"
 import { createReadable } from "./createReadable.ts"
 import { groupConsecutive } from "./groupConsecutive.ts"
 import { list } from "./list.ts"
+import { pipe } from "./pipe.ts"
 
 Deno.test("groupConsecutive() basic cases", async ({ step }) => {
   await step("empty stream → no emissions", async () => {
@@ -106,6 +107,42 @@ Deno.test("groupConsecutive() unordered input emits the same key multiple times"
     [2, [2]],
     [1, [1]],
   ])
+})
+
+Deno.test("groupConsecutive() curried form", async ({ step }) => {
+  await step("groupConsecutive(fn) returns a function", () => {
+    const runByMod = groupConsecutive<number, number>((n) => n % 2)
+    assertEquals(typeof runByMod, "function")
+  })
+
+  await step("curried produces the same result as the direct form", async () => {
+    const input = [1, 1, 2, 2, 3]
+    const fn = (n: number) => n
+
+    const direct = await list(groupConsecutive(createReadable(input), fn))
+    const curried = await list(groupConsecutive(fn)(createReadable(input)))
+
+    assertEquals(curried, direct)
+    assertEquals(curried, [[1, [1, 1]], [2, [2, 2]], [3, [3]]])
+  })
+
+  await step("curried form composes inside pipe()", async () => {
+    const result = await list(
+      pipe(
+        createReadable([1, 1, 2, 2, 3]),
+        groupConsecutive<number, number>((n) => n),
+      ),
+    )
+    assertEquals(result, [[1, [1, 1]], [2, [2, 2]], [3, [3]]])
+  })
+
+  await step("curried function is reusable across streams", async () => {
+    const runByMod = groupConsecutive<number, number>((n) => n % 2)
+    const a = await list(runByMod(createReadable([1, 3, 2, 4])))
+    const b = await list(runByMod(createReadable([2, 1, 1])))
+    assertEquals(a, [[1, [1, 3]], [0, [2, 4]]])
+    assertEquals(b, [[0, [2]], [1, [1, 1]]])
+  })
 })
 
 Deno.test("groupConsecutive() preserves insertion order within each run", async () => {
