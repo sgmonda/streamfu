@@ -2,6 +2,7 @@ import { assertEquals, assertRejects } from "asserts"
 import { createReadable } from "./createReadable.ts"
 import { uniqueConsecutive } from "./uniqueConsecutive.ts"
 import { list } from "./list.ts"
+import { pipe } from "./pipe.ts"
 
 Deno.test("uniqueConsecutive() basic cases", async ({ step }) => {
   await step("empty stream → empty output", async () => {
@@ -106,6 +107,47 @@ Deno.test("uniqueConsecutive() scale — 10k all equal → single emission", asy
     createReadable(Array.from({ length: N }, () => 1)),
   ))
   assertEquals(out, [1])
+})
+
+Deno.test("uniqueConsecutive() curried form", async ({ step }) => {
+  await step("uniqueConsecutive() returns a function (no keyFn)", () => {
+    const dedup = uniqueConsecutive<number>()
+    assertEquals(typeof dedup, "function")
+  })
+
+  await step("uniqueConsecutive(fn) returns a function (with keyFn)", () => {
+    const dedup = uniqueConsecutive<number, number>((n) => n)
+    assertEquals(typeof dedup, "function")
+  })
+
+  await step("curried () matches direct form (no keyFn)", async () => {
+    const input = [1, 1, 2, 2, 3]
+    const direct = await list(uniqueConsecutive(createReadable(input)))
+    const curried = await list(uniqueConsecutive<number>()(createReadable(input)))
+    assertEquals(curried, direct)
+    assertEquals(curried, [1, 2, 3])
+  })
+
+  await step("curried (fn) matches direct form (with keyFn)", async () => {
+    const events = [{ s: "a" }, { s: "a" }, { s: "b" }]
+    const direct = await list(uniqueConsecutive(createReadable(events), (e) => e.s))
+    const curried = await list(uniqueConsecutive<{ s: string }, string>((e) => e.s)(createReadable(events)))
+    assertEquals(curried, direct)
+    assertEquals(curried.map((e) => e.s), ["a", "b"])
+  })
+
+  await step("composes inside pipe()", async () => {
+    const result = await list(pipe(createReadable([1, 1, 2, 2, 3]), uniqueConsecutive<number>()))
+    assertEquals(result, [1, 2, 3])
+  })
+
+  await step("curried function reusable across streams (independent state)", async () => {
+    const dedup = uniqueConsecutive<number>()
+    const a = await list(dedup(createReadable([1, 1, 2])))
+    const b = await list(dedup(createReadable([1, 1, 2])))
+    assertEquals(a, [1, 2])
+    assertEquals(b, [1, 2])
+  })
 })
 
 Deno.test("uniqueConsecutive() preserves first chunk of each run with full payload", async () => {
