@@ -41,6 +41,8 @@
     "./take": "./src/take.ts",
     "./tap": "./src/tap.ts",
     "./toBuffer": "./src/toBuffer.ts",
+    "./unique": "./src/unique.ts",
+    "./uniqueConsecutive": "./src/uniqueConsecutive.ts",
     "./words": "./src/generators/words.ts",
     "./zip": "./src/zip.ts"
   },
