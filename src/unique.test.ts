@@ -2,6 +2,7 @@ import { assertEquals, assertRejects } from "asserts"
 import { createReadable } from "./createReadable.ts"
 import { unique } from "./unique.ts"
 import { list } from "./list.ts"
+import { pipe } from "./pipe.ts"
 
 Deno.test("unique() basic cases", async ({ step }) => {
   await step("empty stream → empty output", async () => {
@@ -95,6 +96,52 @@ Deno.test("unique() error handling", async ({ step }) => {
       },
     })
     await assertRejects(() => list(unique(failing)), Error, "upstream boom")
+  })
+})
+
+Deno.test("unique() curried form", async ({ step }) => {
+  await step("unique() returns a function (no keyFn)", () => {
+    const dedup = unique<number>()
+    assertEquals(typeof dedup, "function")
+  })
+
+  await step("unique(fn) returns a function (with keyFn)", () => {
+    const dedup = unique<number, number>((n) => n % 3)
+    assertEquals(typeof dedup, "function")
+  })
+
+  await step("unique() curried applied later matches direct form (no keyFn)", async () => {
+    const input = [1, 2, 1, 3, 2]
+    const direct = await list(unique(createReadable(input)))
+    const curried = await list(unique<number>()(createReadable(input)))
+    assertEquals(curried, direct)
+    assertEquals(curried, [1, 2, 3])
+  })
+
+  await step("unique(fn) curried applied later matches direct form", async () => {
+    const records = [{ id: 1 }, { id: 2 }, { id: 1 }]
+    const direct = await list(unique(createReadable(records), (r) => r.id))
+    const curried = await list(unique<{ id: number }, number>((r) => r.id)(createReadable(records)))
+    assertEquals(curried, direct)
+    assertEquals(curried.map((r) => r.id), [1, 2])
+  })
+
+  await step("curried form composes inside pipe()", async () => {
+    const result = await list(
+      pipe(
+        createReadable([1, 2, 1, 3, 2]),
+        unique<number>(),
+      ),
+    )
+    assertEquals(result, [1, 2, 3])
+  })
+
+  await step("curried function reusable across streams (each has its own Set)", async () => {
+    const dedup = unique<number>()
+    const a = await list(dedup(createReadable([1, 1, 2])))
+    const b = await list(dedup(createReadable([1, 1, 2])))
+    assertEquals(a, [1, 2])
+    assertEquals(b, [1, 2])
   })
 })
 
