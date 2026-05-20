@@ -1,5 +1,5 @@
-import { ReadableStream } from "./system/stream.ts"
 import { isReadableStream } from "./system/isReadableStream.ts"
+import { runAsyncPool } from "./system/asyncPool.ts"
 
 type IAsyncTransformer<A, B> = (chunk: A, i: number) => B | Promise<B>
 
@@ -81,121 +81,16 @@ const mapAsyncImpl = <A, B>(
   validateOpts(opts)
   const concurrency = opts?.concurrency ?? DEFAULT_CONCURRENCY
   const ordered = opts?.ordered ?? DEFAULT_ORDERED
-
-  const reader = readable.getReader()
-  let nextInputIndex = 0
-  let nextEmitIndex = 0
-  let feedDone = false
-  let firstError: { reason: unknown } | null = null
-  // A "slot" is occupied from the moment a task launches until its result is
-  // emitted downstream (or it errors). This bounds in-memory state — including
-  // results buffered for head-of-line ordering — to at most `concurrency`.
-  let inflightTasks = 0
-  let bufferedResults = 0
-  const occupied = (): number => inflightTasks + bufferedResults
-  const pendingResults = new Map<number, B>()
-  const unorderedQueue: B[] = []
-
-  // Simple notify/wait: any coroutine awaiting `waiter` wakes up when notify() fires.
-  let signal: () => void = () => {}
-  let waiter: Promise<void> = new Promise((r) => {
-    signal = r
-  })
-  const notify = (): void => {
-    const s = signal
-    waiter = new Promise<void>((r) => {
-      signal = r
-    })
-    s()
-  }
-
-  const launchTask = (chunk: A): void => {
-    const i = nextInputIndex++
-    inflightTasks++
-    ;(async () => {
+  return runAsyncPool<A, B>(
+    readable,
+    async (chunk, i) => {
       try {
-        const result = await fn(chunk, i)
-        if (firstError) return
-        if (ordered) pendingResults.set(i, result)
-        else unorderedQueue.push(result)
-        bufferedResults++
+        const value = await fn(chunk, i)
+        return { kind: "emit", value }
       } catch (e) {
-        if (!firstError) firstError = { reason: e }
-      } finally {
-        inflightTasks--
-        notify()
-      }
-    })()
-  }
-
-  const feed = async (): Promise<void> => {
-    while (!firstError && !feedDone) {
-      while (!firstError && occupied() >= concurrency) {
-        await waiter
-      }
-      if (firstError) return
-      let chunk: A
-      try {
-        const r = await reader.read()
-        if (r.done) {
-          feedDone = true
-          notify()
-          return
-        }
-        chunk = r.value
-      } catch (e) {
-        if (!firstError) firstError = { reason: e }
-        feedDone = true
-        notify()
-        return
-      }
-      launchTask(chunk)
-      notify()
-    }
-  }
-
-  feed()
-
-  return new ReadableStream<B>({
-    pull: async (controller) => {
-      while (true) {
-        if (firstError) {
-          const reason = firstError.reason
-          await reader.cancel(reason).catch(() => {})
-          controller.error(reason)
-          return
-        }
-        if (ordered) {
-          if (pendingResults.has(nextEmitIndex)) {
-            const v = pendingResults.get(nextEmitIndex)!
-            pendingResults.delete(nextEmitIndex)
-            nextEmitIndex++
-            bufferedResults--
-            controller.enqueue(v)
-            notify()
-            return
-          }
-        } else {
-          if (unorderedQueue.length > 0) {
-            const v = unorderedQueue.shift()!
-            bufferedResults--
-            controller.enqueue(v)
-            notify()
-            return
-          }
-        }
-        if (feedDone && inflightTasks === 0 && bufferedResults === 0) {
-          controller.close()
-          return
-        }
-        await waiter
+        return { kind: "error", error: e }
       }
     },
-    cancel: async (reason) => {
-      if (!firstError) firstError = { reason: reason ?? new Error("mapAsync: cancelled") }
-      feedDone = true
-      notify()
-      await reader.cancel(reason).catch(() => {})
-    },
-  })
+    { concurrency, ordered },
+  )
 }
