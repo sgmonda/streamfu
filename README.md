@@ -183,7 +183,7 @@ console.log(sumOfDoubledEvens) // 60
 
 ### Curried form (v0.9.0+)
 
-Every non-consuming transform (`map`, `mapAsync`, `mapSettled`, `catchError`, `filter`, `flat`, `flatMap`, `slice`, `splice`, `take`, `drop`, `tap`, `batch`, `partition`, `groupConsecutive`, `unique`, `uniqueConsecutive`) accepts two call shapes:
+Every non-consuming transform (`map`, `mapAsync`, `mapSettled`, `catchError`, `filter`, `flat`, `flatMap`, `slice`, `splice`, `take`, `drop`, `tap`, `batch`, `partition`, `groupConsecutive`, `unique`, `uniqueConsecutive`, `scan`) accepts two call shapes:
 
 ```typescript
 // Direct: pass the stream as the first argument
@@ -442,6 +442,52 @@ const dropRepeats = uniqueConsecutive<number>()
 
 If `keyFn` or the upstream errors, the resulting stream errors.
 
+### Running state: `scan` (v0.9.0+)
+
+`scan` is the missing sibling of `reduce`: instead of consuming the stream and resolving with the final accumulator, it emits the accumulator **after each chunk**. For N input chunks, exactly N chunks come out — the seed is never emitted. This is the idiomatic operator for running totals, sliding stats, watermarks, and any evolving state in a streaming pipeline.
+
+```typescript
+// Running total: emits 1, 3, 6, 10, 15.
+const totals = pipe(numbers, scan((acc, n) => acc + n, 0))
+
+// Sliding stats with an immutable accumulator.
+const stats = pipe(
+  events,
+  scan(
+    (acc, e) => ({
+      count: acc.count + 1,
+      sum: acc.sum + e.value,
+      avg: (acc.sum + e.value) / (acc.count + 1),
+    }),
+    { count: 0, sum: 0, avg: 0 },
+  ),
+)
+
+// Async reducer (state that depends on I/O).
+const enriched = pipe(
+  events,
+  scan(async (acc, e) => ({ ...acc, last: await dbLookup(e.id) }), { last: null }),
+)
+```
+
+> **The seed is internal state, not a chunk.** Empty streams produce zero emissions — `init` is never observed. If you want to see the starting state, prepend it explicitly:
+>
+> ```typescript
+> const totalsWithSeed = concat(createReadable([0]), pipe(numbers, scan(sum, 0)))
+> ```
+
+> **Mutation is a footgun.** Returning the same `acc` reference every iteration is allowed, but every emitted chunk then shares that reference. Anything that collects them (`await list(...)`) sees the final value in every position. Return a new value per iteration unless you have measured this matters.
+
+The curried form composes naturally inside `pipe`:
+
+```typescript
+const runningTotal = scan<number, number>((acc, n) => acc + n, 0)
+const a = runningTotal(streamA) // each call has its own internal acc
+const b = runningTotal(streamB)
+```
+
+If the reducer throws/rejects or the upstream errors, the resulting stream errors.
+
 ---
 
 ## API Reference
@@ -471,6 +517,7 @@ These return a **new stream** — the original is not consumed.
 | `groupConsecutive(stream, keyFn)`        | Emit `[key, run]` tuples for consecutive same-key chunks     |
 | `unique(stream, keyFn?)`                 | Dedup globally by key (O(unique keys) memory, Set semantics) |
 | `uniqueConsecutive(stream, keyFn?)`      | Drop consecutive same-key duplicates only (O(1) memory)      |
+| `scan(stream, fn, init)`                 | Like `reduce` but emits the accumulator after each chunk     |
 | `tap(stream, fn)`                        | Run a side-effect on each chunk, forward chunks untouched    |
 | `flat(stream, depth?)`                   | Flatten a stream of arrays                                   |
 | `flatMap(stream, fn)`                    | Map + flatten in one step                                    |
