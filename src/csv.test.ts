@@ -164,6 +164,68 @@ Deno.test("csv() arrays mode — errors", async ({ step }) => {
   })
 })
 
+Deno.test("csv() auto header mode — basic", async ({ step }) => {
+  await step("first row is consumed as header; subsequent rows become objects", async () => {
+    const out = await list(csv(createReadable([`name,age\nBob,30\nAlice,25`])))
+    assertEquals(out, [{ name: "Bob", age: "30" }, { name: "Alice", age: "25" }])
+  })
+
+  await step("trailing newline does not produce an extra emission", async () => {
+    const out = await list(csv(createReadable([`a,b\n1,2\n3,4\n`])))
+    assertEquals(out, [{ a: "1", b: "2" }, { a: "3", b: "4" }])
+  })
+
+  await step("header with quotes and spaces is parsed correctly", async () => {
+    const out = await list(csv(createReadable([`"first name","last name"\nBob,Smith`])))
+    assertEquals(out, [{ "first name": "Bob", "last name": "Smith" }])
+  })
+
+  await step("BOM is stripped from the first header cell", async () => {
+    const out = await list(csv(createReadable([`﻿name,age\nBob,30`])))
+    assertEquals(out, [{ name: "Bob", age: "30" }])
+  })
+
+  await step("only header (no data rows) → 0 emissions", async () => {
+    const out = await list(csv(createReadable([`name,age`])))
+    assertEquals(out, [])
+  })
+
+  await step("empty stream → 0 emissions", async () => {
+    const out = await list(csv(createReadable([] as string[])))
+    assertEquals(out, [])
+  })
+
+  await step("empty rows between header and data are skipped (skipEmptyRows default)", async () => {
+    const out = await list(csv(createReadable([`name,age\n\nBob,30\n\nAlice,25`])))
+    assertEquals(out, [{ name: "Bob", age: "30" }, { name: "Alice", age: "25" }])
+  })
+})
+
+Deno.test("csv() auto header mode — cardinality errors", async ({ step }) => {
+  await step("row with fewer columns than header errors with expected/actual", async () => {
+    const err = await assertRejects(() => list(csv(createReadable([`a,b,c\n1,2`]))))
+    assertInstanceOf(err, CsvParseError)
+    assertEquals(err.line, 2)
+    assertEquals(err.expected, 3)
+    assertEquals(err.actual, 2)
+  })
+
+  await step("row with more columns than header errors", async () => {
+    const err = await assertRejects(() => list(csv(createReadable([`a,b\n1,2,3`]))))
+    assertInstanceOf(err, CsvParseError)
+    assertEquals(err.expected, 2)
+    assertEquals(err.actual, 3)
+  })
+
+  await step("err.line reflects 1-indexed line counting header and skipped empty rows", async () => {
+    const err = await assertRejects(() => list(csv(createReadable([`a,b,c\nx,y,z\n\n1,2`]))))
+    assertInstanceOf(err, CsvParseError)
+    assertEquals(err.line, 4)
+    assertEquals(err.expected, 3)
+    assertEquals(err.actual, 2)
+  })
+})
+
 Deno.test("csv() arrays mode — curried form", async ({ step }) => {
   await step("pipe(stream, csv({ header: false })) matches direct form", async () => {
     const stream = createReadable([`a,b\nc,d`])
