@@ -183,7 +183,7 @@ console.log(sumOfDoubledEvens) // 60
 
 ### Curried form (v0.9.0+)
 
-Every non-consuming transform (`map`, `mapAsync`, `mapSettled`, `catchError`, `filter`, `flat`, `flatMap`, `slice`, `splice`, `take`, `drop`, `tap`, `batch`, `partition`, `groupConsecutive`, `unique`, `uniqueConsecutive`, `scan`, `ndjson`) accepts two call shapes:
+Every non-consuming transform (`map`, `mapAsync`, `mapSettled`, `catchError`, `filter`, `flat`, `flatMap`, `slice`, `splice`, `take`, `drop`, `tap`, `batch`, `partition`, `groupConsecutive`, `unique`, `uniqueConsecutive`, `scan`, `ndjson`, `csv`) accepts two call shapes:
 
 ```typescript
 // Direct: pass the stream as the first argument
@@ -570,6 +570,76 @@ const robust = pipe(
 
 ---
 
+### CSV parsing: `csv` (v0.9.0+)
+
+`csv` parses [RFC 4180](https://datatracker.ietf.org/doc/html/rfc4180) CSV — including quoted fields, doubled-quote escapes (`""` → `"`), `\n` inside quoted fields, configurable delimiter and quote character, and a leading UTF-8 BOM — into a stream of objects or arrays. It is what you actually want when the recipe "split records by lines, then split fields by commas" comes up — every detail that `String.prototype.split(",")` gets wrong is handled by default.
+
+Three modes, picked by `opts.header`:
+
+```typescript
+import { csv } from "@sgmonda/streamfu"
+
+// 1) Auto header (default) — first row becomes the keys, subsequent rows are
+// Record<string, string>.
+for await (const row of csv(fileStream)) save(row)
+// row: Record<string, string>
+
+// 2) Explicit header — keys come from `opts.header` (a literal-typed array
+// gives you a narrowed Record). The first row is NOT consumed.
+const users = csv(fileStream, { header: ["name", "age", "email"] as const })
+for await (const u of users) {
+  // u: Record<"name" | "age" | "email", string>
+  saveUser({ ...u, age: Number(u.age) })
+}
+
+// 3) Arrays mode — no header mapping. Each emission is a string[].
+for await (const cells of csv(fileStream, { header: false })) {
+  // cells: string[]
+}
+
+// Curried, with a European delimiter.
+const result = pipe(
+  fileStream,
+  csv({ delimiter: ";" }),
+  filter((row) => row.country === "ES"),
+  forEach(insertDb),
+)
+```
+
+Parsing errors surface as `CsvParseError`, carrying the 1-indexed `line` (counting header and empty rows), the `raw` record, and — when applicable — the `column` where parsing bailed or the `expected` vs `actual` column count for cardinality mismatches:
+
+```typescript
+import { csv, CsvParseError } from "@sgmonda/streamfu"
+
+try {
+  for await (const row of csv(fileStream)) save(row)
+} catch (e) {
+  if (e instanceof CsvParseError) {
+    console.error(`CSV: line ${e.line}: ${e.message} (raw: ${e.raw})`)
+  } else {
+    throw e
+  }
+}
+```
+
+For per-row tolerance — keep parsing past malformed records — drop down to `csvLines + mapSettled`:
+
+```typescript
+import { csvLines, filter, map, mapSettled, pipe } from "@sgmonda/streamfu"
+
+const robust = pipe(
+  fileStream,
+  csvLines,
+  mapSettled<string, MyRow>(parseOneRow), // your row-level parser
+  filter((r) => r.status === "fulfilled"),
+  map((r) => (r as { status: "fulfilled"; value: MyRow }).value),
+)
+```
+
+> **Caveats.** Whitespace around unquoted fields is **preserved** (not trimmed): `"a, b ,c"` parses as `["a", " b ", "c"]`. Every cell is a `string` — `csv` never casts to numbers/booleans; do that explicitly in a `map`. Legacy Mac line endings (`\r` alone) are **not** supported (`\n` and `\r\n` are). Cardinality mismatches in object modes throw `CsvParseError`; pass `header: false` to opt out of that check.
+
+---
+
 ## API Reference
 
 ### Stream creation
@@ -611,6 +681,7 @@ These return a **new stream** — the original is not consumed.
 | `zip(...streams)`                        | Combine streams into a stream of tuples                      |
 | `lines(stream)`                          | Split a text or byte stream into lines (UTF-8)               |
 | `csvLines(stream)`                       | Like `lines()`, but preserves `\n` inside quoted CSV fields  |
+| `csv(stream, opts?)`                     | Parse CSV (RFC 4180) into objects or arrays with header opts |
 | `ndjson(stream)`                         | Parse NDJSON / JSON Lines into typed objects (line-aware)    |
 | `pipe(stream, ...fns)`                   | Chain functions or `TransformStream`s                        |
 | `branch(stream, n)`                      | Split a stream into `n` independent copies                   |
