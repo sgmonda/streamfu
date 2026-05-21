@@ -490,6 +490,32 @@ If the reducer throws/rejects or the upstream errors, the resulting stream error
 
 ---
 
+### Find by predicate: `find` (v0.9.0+)
+
+`find` is the streaming sibling of `Array.prototype.find`: it walks the stream chunk by chunk and resolves with the **first chunk** that satisfies a predicate, or `undefined` if none do. Unlike `filter`-based workarounds, it terminates **as soon as the predicate is satisfied** — the upstream is cancelled and no further chunks are pulled.
+
+```typescript
+// First paid order — stops at the first match.
+const paid = await find(orders, (o) => o.status === "paid")
+
+// Predicate receives (chunk, index), like filter/map.
+const atEvenIndex = await find(stream, (chunk, i) => i % 2 === 0 && chunk.kind === "x")
+
+// Async predicate — useful when matching depends on I/O.
+const premium = await find(users, async (u) => await isPremium(u.id))
+
+// Combine with `??` for a default.
+const target = (await find(stream, isMatch)) ?? defaultValue
+```
+
+> **`undefined` is ambiguous when the stream emits `undefined` legitimately.** Same trade-off as `Array.prototype.find`: the caller cannot distinguish "found, value is `undefined`" from "not found". If that matters, lift the predicate to a presence-detector and track the chunk on the side.
+
+If the predicate throws/rejects or the upstream errors before a match, the returned promise rejects with that error.
+
+`find` is a consumer (returns `Promise<T | undefined>`); like every other consumer (`reduce`, `some`, `every`, `at`, `includes`, `indexOf`, `forEach`, `count`, `join`, `toBuffer`, `groupBy`, `list`), it is intentionally **not** curried.
+
+---
+
 ## API Reference
 
 ### Stream creation
@@ -550,6 +576,7 @@ These **consume the stream** — it cannot be reused afterward.
 | `includes(stream, value)`  | Check if a value exists in the stream              |
 | `at(stream, index)`        | Get the chunk at a specific index                  |
 | `indexOf(stream, value)`   | Find the index of a value                          |
+| `find(stream, fn)`         | First chunk matching a predicate, or `undefined`   |
 | `join(stream, separator?)` | Join all chunks into a string                      |
 | `toBuffer(stream)`         | Concatenate binary/text chunks into a `Uint8Array` |
 
