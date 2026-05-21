@@ -13,6 +13,7 @@
     "./count": "./src/count.ts",
     "./createReadable": "./src/createReadable.ts",
     "./createWritable": "./src/createWritable.ts",
+    "./csv": "./src/csv.ts",
     "./drop": "./src/drop.ts",
     "./every": "./src/every.ts",
     "./filter": "./src/filter.ts",
