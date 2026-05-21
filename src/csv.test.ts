@@ -1,0 +1,181 @@
+import { assert, assertEquals, assertInstanceOf, assertRejects } from "asserts"
+import { createReadable } from "./createReadable.ts"
+import { list } from "./list.ts"
+import { pipe } from "./pipe.ts"
+import { csv, CsvParseError } from "./csv.ts"
+
+Deno.test("csv() arrays mode — basic field parsing", async ({ step }) => {
+  await step("empty stream → 0 emissions", async () => {
+    const out = await list(csv(createReadable([] as string[]), { header: false }))
+    assertEquals(out, [])
+  })
+
+  await step("simple comma-separated records without quotes", async () => {
+    const out = await list(csv(createReadable([`a,b,c\nd,e,f`]), { header: false }))
+    assertEquals(out, [["a", "b", "c"], ["d", "e", "f"]])
+  })
+
+  await step("trailing newline does not produce an extra emission", async () => {
+    const out = await list(csv(createReadable([`a,b\nc,d\n`]), { header: false }))
+    assertEquals(out, [["a", "b"], ["c", "d"]])
+  })
+
+  await step("quoted fields", async () => {
+    const out = await list(csv(createReadable([`"a","b","c"`]), { header: false }))
+    assertEquals(out, [["a", "b", "c"]])
+  })
+
+  await step("comma inside quoted field is preserved", async () => {
+    const out = await list(csv(createReadable([`"hello, world",x`]), { header: false }))
+    assertEquals(out, [["hello, world", "x"]])
+  })
+
+  await step('escaped quote inside quoted field ("" → ")', async () => {
+    const out = await list(csv(createReadable([`"He said ""hi"""`]), { header: false }))
+    assertEquals(out, [[`He said "hi"`]])
+  })
+
+  await step("empty field between commas", async () => {
+    const out = await list(csv(createReadable([`a,,b`]), { header: false }))
+    assertEquals(out, [["a", "", "b"]])
+  })
+
+  await step("empty quoted field between commas", async () => {
+    const out = await list(csv(createReadable([`a,"",b`]), { header: false }))
+    assertEquals(out, [["a", "", "b"]])
+  })
+
+  await step("trailing empty field", async () => {
+    const out = await list(csv(createReadable([`a,b,`]), { header: false }))
+    assertEquals(out, [["a", "b", ""]])
+  })
+
+  await step("\\r\\n line endings parse correctly", async () => {
+    const out = await list(csv(createReadable([`a,b\r\nc,d\r\n`]), { header: false }))
+    assertEquals(out, [["a", "b"], ["c", "d"]])
+  })
+
+  await step("newline inside quoted field is preserved (inherited from csvLines)", async () => {
+    const out = await list(csv(createReadable([`"line1\nline2",x\ny,z`]), { header: false }))
+    assertEquals(out, [["line1\nline2", "x"], ["y", "z"]])
+  })
+
+  await step("whitespace around unquoted fields is preserved (not trimmed)", async () => {
+    const out = await list(csv(createReadable([`a, b ,c`]), { header: false }))
+    assertEquals(out, [["a", " b ", "c"]])
+  })
+
+  await step("multi-chunk record split across chunks", async () => {
+    const out = await list(csv(createReadable([`a,`, `b,c\nd,`, `e,f`]), { header: false }))
+    assertEquals(out, [["a", "b", "c"], ["d", "e", "f"]])
+  })
+
+  await step("Uint8Array UTF-8 input", async () => {
+    const enc = new TextEncoder()
+    const out = await list(csv(createReadable([enc.encode(`a,b,c\nd,e,f`)]), { header: false }))
+    assertEquals(out, [["a", "b", "c"], ["d", "e", "f"]])
+  })
+})
+
+Deno.test("csv() arrays mode — BOM handling", async ({ step }) => {
+  await step("BOM at the start of a string chunk is stripped", async () => {
+    const out = await list(csv(createReadable([`﻿a,b\nc,d`]), { header: false }))
+    assertEquals(out, [["a", "b"], ["c", "d"]])
+  })
+
+  await step("BOM at the start when first chunk is Uint8Array (EF BB BF)", async () => {
+    const enc = new TextEncoder()
+    const stream = createReadable([
+      new Uint8Array([0xef, 0xbb, 0xbf, ...enc.encode(`a,b\nc,d`)]),
+    ])
+    const out = await list(csv(stream, { header: false }))
+    assertEquals(out, [["a", "b"], ["c", "d"]])
+  })
+})
+
+Deno.test("csv() arrays mode — custom options", async ({ step }) => {
+  await step("delimiter: ';' separates by semicolon", async () => {
+    const out = await list(csv(createReadable([`a;b;c\nd;e;f`]), { header: false, delimiter: ";" }))
+    assertEquals(out, [["a", "b", "c"], ["d", "e", "f"]])
+  })
+
+  await step("delimiter: ';' keeps commas inside fields", async () => {
+    const out = await list(csv(createReadable([`a,1;b,2;c,3`]), { header: false, delimiter: ";" }))
+    assertEquals(out, [["a,1", "b,2", "c,3"]])
+  })
+
+  await step('quote: "\'" uses single quote as the quote character', async () => {
+    const out = await list(csv(createReadable([`'hello, world',x`]), { header: false, quote: "'" }))
+    assertEquals(out, [["hello, world", "x"]])
+  })
+
+  await step("skipEmptyRows: false emits empty rows as ['']", async () => {
+    const out = await list(csv(createReadable([`a,b\n\nc,d`]), { header: false, skipEmptyRows: false }))
+    assertEquals(out, [["a", "b"], [""], ["c", "d"]])
+  })
+
+  await step("skipEmptyRows: true (default) drops empty rows", async () => {
+    const out = await list(csv(createReadable([`a,b\n\n\nc,d`]), { header: false }))
+    assertEquals(out, [["a", "b"], ["c", "d"]])
+  })
+})
+
+Deno.test("csv() arrays mode — errors", async ({ step }) => {
+  await step("unterminated quoted field errors with CsvParseError", async () => {
+    const err = await assertRejects(() => list(csv(createReadable([`"unterminated`]), { header: false })))
+    assertInstanceOf(err, CsvParseError)
+    assertEquals(err.line, 1)
+    assertEquals(err.raw, `"unterminated`)
+    assertEquals(err.column, 0)
+  })
+
+  await step("garbage after closing quote errors", async () => {
+    const err = await assertRejects(() => list(csv(createReadable([`"a"junk,b`]), { header: false })))
+    assertInstanceOf(err, CsvParseError)
+    assertEquals(err.line, 1)
+    assertEquals(err.column, 0)
+  })
+
+  await step("err.line reflects 1-indexed position counting empty rows", async () => {
+    const err = await assertRejects(() =>
+      list(csv(createReadable([`a,b\n\nc,d\n"unterminated`]), { header: false, skipEmptyRows: false }))
+    )
+    assertInstanceOf(err, CsvParseError)
+    assertEquals(err.line, 4)
+  })
+
+  await step("CsvParseError is also an Error", async () => {
+    const err = await assertRejects(() => list(csv(createReadable([`"x`]), { header: false })))
+    assert(err instanceof Error)
+    assert(err instanceof CsvParseError)
+  })
+
+  await step("upstream error propagates without wrapping in CsvParseError", async () => {
+    const upstreamError = new Error("upstream boom")
+    const upstream = new ReadableStream<string>({
+      start(controller) {
+        controller.enqueue(`a,b\n`)
+        controller.error(upstreamError)
+      },
+    })
+    const err = await assertRejects(() => list(csv(upstream, { header: false })))
+    assertEquals(err, upstreamError)
+    assert(!(err instanceof CsvParseError))
+  })
+})
+
+Deno.test("csv() arrays mode — curried form", async ({ step }) => {
+  await step("pipe(stream, csv({ header: false })) matches direct form", async () => {
+    const stream = createReadable([`a,b\nc,d`])
+    const out = await list(pipe(stream, csv({ header: false })))
+    assertEquals(out, [["a", "b"], ["c", "d"]])
+  })
+
+  await step("curried factory yields independent instances", async () => {
+    const factory = csv({ header: false })
+    const a = await list(factory(createReadable([`a,b`])))
+    const b = await list(factory(createReadable([`c,d`])))
+    assertEquals(a, [["a", "b"]])
+    assertEquals(b, [["c", "d"]])
+  })
+})
