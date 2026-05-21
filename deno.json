@@ -16,6 +16,7 @@
     "./drop": "./src/drop.ts",
     "./every": "./src/every.ts",
     "./filter": "./src/filter.ts",
+    "./find": "./src/find.ts",
     "./flat": "./src/flat.ts",
     "./flatMap": "./src/flatMap.ts",
     "./forEach": "./src/forEach.ts",
