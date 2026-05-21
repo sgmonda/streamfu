@@ -39,14 +39,13 @@ export function ndjson<T = unknown>(): (readable: ReadableStream<NdjsonChunk>) =
  *    from Windows / Excel / log appenders parse without manual cleanup.
  * 3. **Parse failures error the stream with `NdjsonParseError`** carrying the
  *    1-indexed `line` number (counting empty lines) and the `raw` line content.
- *    To skip bad lines silently, compose with `catchError` (return `undefined`
- *    on `NdjsonParseError`) or use the `mapSettled + filter + map` recipe.
+ *    `catchError` can hook a final-fallback chunk before the stream closes; to
+ *    keep parsing past bad lines, drop down to the `lines + mapSettled` recipe.
  *
  * Accepts the same input as `lines`: a stream of strings or `Uint8Array` chunks
  * (interpreted as UTF-8). Lines split across chunks parse correctly.
  *
  * @example const events = ndjson<Event>(response.body!)
- * @example catchError(ndjson<Event>(s), (e) => e instanceof NdjsonParseError ? undefined : { throw: e })
  */
 export function ndjson<T = unknown>(readable: ReadableStream<NdjsonChunk>): ReadableStream<T>
 export function ndjson<T = unknown>(

@@ -541,25 +541,32 @@ const errors = pipe(
   forEach(sendToSink),
 )
 
-// Tolerate bad lines silently — `catchError` returning undefined drops the
-// chunk and lets the stream continue (see the Error recovery section).
+// Fail-fast with a final fallback chunk — `catchError` runs once and closes
+// the stream (it does not resume reading). Useful for "give me a sentinel if
+// the file is corrupt at all", not for "skip every bad line".
 import { catchError, ndjson, NdjsonParseError } from "@sgmonda/streamfu"
-const robust = catchError(ndjson<Event>(fileStream), (err) => {
-  if (err instanceof NdjsonParseError) return // skip this line
-  throw err // re-throw upstream / unknown errors
-})
-
-// Log and skip bad lines, re-throw upstream errors.
-const logged = catchError(ndjson<Event>(fileStream), (err) => {
+const withFallback = catchError(ndjson<Event>(fileStream), (err) => {
   if (err instanceof NdjsonParseError) {
-    console.warn(`Skipping line ${err.line}: ${err.raw}`)
-    return // skip — emit nothing for this error
+    console.warn(`Stopped at line ${err.line}: ${err.raw}`)
+    return { kind: "halted", reason: err.message } satisfies Event
   }
   throw err
 })
+
+// Tolerate many bad lines and keep going — drop down to `lines + mapSettled`
+// for per-chunk recovery. You lose the typed `NdjsonParseError` and BOM
+// stripping, so add them explicitly if needed.
+const robust = pipe(
+  fileStream,
+  lines,
+  filter((line) => line.trim().length > 0),
+  mapSettled<string, Event>((line) => JSON.parse(line)),
+  filter((r) => r.status === "fulfilled"),
+  map((r) => (r as { status: "fulfilled"; value: Event }).value),
+)
 ```
 
-> **Strict by default.** A single invalid line errors the whole stream. That's the safe default — compose with `catchError` or `mapSettled` (see the **Error recovery** section above) to opt into tolerance. Skip of empty lines and BOM is not configurable; both are always the right behaviour for real NDJSON.
+> **Strict by default.** A single invalid line errors the whole stream — composing with `catchError` gives you a final-fallback hook but does **not** resume the stream (see the **Error recovery** section above). For per-line tolerance, drop down to the `lines + mapSettled` recipe shown above. Skip of empty lines and BOM is not configurable in `ndjson`; both are always the right behaviour for real NDJSON.
 
 ---
 
