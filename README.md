@@ -183,7 +183,7 @@ console.log(sumOfDoubledEvens) // 60
 
 ### Curried form (v0.9.0+)
 
-Every non-consuming transform (`map`, `mapAsync`, `mapSettled`, `catchError`, `filter`, `flat`, `flatMap`, `slice`, `splice`, `take`, `drop`, `tap`, `batch`, `partition`, `groupConsecutive`, `unique`, `uniqueConsecutive`, `scan`) accepts two call shapes:
+Every non-consuming transform (`map`, `mapAsync`, `mapSettled`, `catchError`, `filter`, `flat`, `flatMap`, `slice`, `splice`, `take`, `drop`, `tap`, `batch`, `partition`, `groupConsecutive`, `unique`, `uniqueConsecutive`, `scan`, `ndjson`) accepts two call shapes:
 
 ```typescript
 // Direct: pass the stream as the first argument
@@ -516,6 +516,53 @@ If the predicate throws/rejects or the upstream errors before a match, the retur
 
 ---
 
+### NDJSON ingest: `ndjson` (v0.9.0+)
+
+`ndjson` parses [Newline-Delimited JSON](https://github.com/ndjson/ndjson-spec) (also known as JSON Lines / `.jsonl`) in a single call. It is what you actually want when the recipe "split by lines, then `JSON.parse` each" comes up — three real-world details that the naïve composition gets wrong are handled by default:
+
+1. **Empty and whitespace-only lines are skipped.** A trailing `\n` at the end of the file no longer explodes the pipeline with `JSON.parse("")`.
+2. **A leading UTF-8 BOM is stripped.** Files exported from Windows, Excel, or some log appenders parse without manual cleanup.
+3. **Parse failures error the stream with `NdjsonParseError`**, carrying `line` (1-indexed, counting empty lines so it matches the editor) and `raw` (the offending line). The original `SyntaxError` is preserved as `cause`.
+
+Accepts the same input as `lines`: a stream of strings or `Uint8Array` chunks (UTF-8). Lines split across chunks parse correctly.
+
+```typescript
+import { ndjson } from "@sgmonda/streamfu"
+
+// Direct form — typed parsing in one call.
+const response = await fetch("https://api.example.com/events.ndjson")
+for await (const event of ndjson<Event>(response.body!)) handle(event)
+
+// Curried form, composes inside `pipe`.
+const errors = pipe(
+  fileStream,
+  ndjson<LogEvent>(),
+  filter((e) => e.severity === "error"),
+  forEach(sendToSink),
+)
+
+// Tolerate bad lines silently — `catchError` returning undefined drops the
+// chunk and lets the stream continue (see the Error recovery section).
+import { catchError, ndjson, NdjsonParseError } from "@sgmonda/streamfu"
+const robust = catchError(ndjson<Event>(fileStream), (err) => {
+  if (err instanceof NdjsonParseError) return // skip this line
+  throw err // re-throw upstream / unknown errors
+})
+
+// Log and skip bad lines, re-throw upstream errors.
+const logged = catchError(ndjson<Event>(fileStream), (err) => {
+  if (err instanceof NdjsonParseError) {
+    console.warn(`Skipping line ${err.line}: ${err.raw}`)
+    return // skip — emit nothing for this error
+  }
+  throw err
+})
+```
+
+> **Strict by default.** A single invalid line errors the whole stream. That's the safe default — compose with `catchError` or `mapSettled` (see the **Error recovery** section above) to opt into tolerance. Skip of empty lines and BOM is not configurable; both are always the right behaviour for real NDJSON.
+
+---
+
 ## API Reference
 
 ### Stream creation
@@ -557,6 +604,7 @@ These return a **new stream** — the original is not consumed.
 | `zip(...streams)`                        | Combine streams into a stream of tuples                      |
 | `lines(stream)`                          | Split a text or byte stream into lines (UTF-8)               |
 | `csvLines(stream)`                       | Like `lines()`, but preserves `\n` inside quoted CSV fields  |
+| `ndjson(stream)`                         | Parse NDJSON / JSON Lines into typed objects (line-aware)    |
 | `pipe(stream, ...fns)`                   | Chain functions or `TransformStream`s                        |
 | `branch(stream, n)`                      | Split a stream into `n` independent copies                   |
 
