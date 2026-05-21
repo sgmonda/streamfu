@@ -226,18 +226,67 @@ Deno.test("csv() auto header mode — cardinality errors", async ({ step }) => {
   })
 })
 
-Deno.test("csv() arrays mode — curried form", async ({ step }) => {
-  await step("pipe(stream, csv({ header: false })) matches direct form", async () => {
-    const stream = createReadable([`a,b\nc,d`])
-    const out = await list(pipe(stream, csv({ header: false })))
+Deno.test("csv() explicit header mode", async ({ step }) => {
+  await step("header: [...] as const does not consume the first row", async () => {
+    const out = await list(csv(createReadable([`1,2\n3,4`]), { header: ["a", "b"] as const }))
+    assertEquals(out, [{ a: "1", b: "2" }, { a: "3", b: "4" }])
+  })
+
+  await step("header with single key", async () => {
+    const out = await list(csv(createReadable([`x\ny`]), { header: ["only"] as const }))
+    assertEquals(out, [{ only: "x" }, { only: "y" }])
+  })
+
+  await step("cardinality mismatch with explicit header errors", async () => {
+    const err = await assertRejects(() => list(csv(createReadable([`1,2,3`]), { header: ["a", "b"] as const })))
+    assertInstanceOf(err, CsvParseError)
+    assertEquals(err.expected, 2)
+    assertEquals(err.actual, 3)
+    assertEquals(err.line, 1)
+  })
+
+  await step("compile-time: keys are narrowed to the literal union", () => {
+    // Type-only check — runtime is just a smoke test.
+    type Row = Awaited<ReturnType<typeof list<Record<"name" | "age", string>>>>[number]
+    const _check: Row = { name: "Bob", age: "30" }
+    void _check
+  })
+})
+
+Deno.test("csv() curried form — all modes", async ({ step }) => {
+  await step("pipe(stream, csv({ header: false })) — arrays", async () => {
+    const out = await list(pipe(createReadable([`a,b\nc,d`]), csv({ header: false })))
     assertEquals(out, [["a", "b"], ["c", "d"]])
   })
 
-  await step("curried factory yields independent instances", async () => {
+  await step("pipe(stream, csv()) — auto header", async () => {
+    const out = await list(pipe(createReadable([`name,age\nBob,30`]), csv()))
+    assertEquals(out, [{ name: "Bob", age: "30" }])
+  })
+
+  await step("pipe(stream, csv({ header: [...] as const })) — explicit header", async () => {
+    const out = await list(pipe(createReadable([`1,2`]), csv({ header: ["a", "b"] as const })))
+    assertEquals(out, [{ a: "1", b: "2" }])
+  })
+
+  await step("curried factory yields independent instances (arrays mode)", async () => {
     const factory = csv({ header: false })
     const a = await list(factory(createReadable([`a,b`])))
     const b = await list(factory(createReadable([`c,d`])))
     assertEquals(a, [["a", "b"]])
     assertEquals(b, [["c", "d"]])
+  })
+
+  await step("curried factory yields independent instances (auto header)", async () => {
+    const factory = csv()
+    const a = await list(factory(createReadable([`name,age\nBob,30`])))
+    const b = await list(factory(createReadable([`name,age\nAlice,25`])))
+    assertEquals(a, [{ name: "Bob", age: "30" }])
+    assertEquals(b, [{ name: "Alice", age: "25" }])
+  })
+
+  await step("curried with delimiter override", async () => {
+    const out = await list(pipe(createReadable([`a;b\nx;y`]), csv({ delimiter: ";" })))
+    assertEquals(out, [{ a: "x", b: "y" }])
   })
 })
