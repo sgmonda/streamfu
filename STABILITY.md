@@ -36,6 +36,7 @@ The streamfu public API is everything exported from `mod.ts`. As of v0.9.0, ever
 | Composition     | Stable | `pipe`                                                                                                                                                                                                    |
 | Sources         | Stable | `createReadable`, `createWritable`, `iterate`, `range`, `words`, `lines`, `fromEvents`, `fromPromise`, `fromResponse`                                                                                     |
 | Errors          | Stable | `NdjsonParseError`, `CsvParseError`, `FromResponseError`                                                                                                                                                  |
+| Types           | Stable | `StreamTransformer<A, B>`, `StreamPipeFn<A, B>`, `StreamReducer<T, A>`, `StreamTuple<T>`                                                                                                                  |
 
 **Experimental:** none in v0.9.0.
 

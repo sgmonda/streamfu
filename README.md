@@ -816,6 +816,44 @@ With `maxBuffer: 1024` chunks, neither branch can ever queue more than 1024 reco
 
 ---
 
+### Writing your own operator: public types (v0.9.0+)
+
+streamfu exports the same type aliases its built-in operators use, so a custom transform composes cleanly with `pipe`, `map`, `reduce`, `scan` and `zip`:
+
+```ts
+import {
+  pipe,
+  type StreamPipeFn,
+  type StreamReducer,
+  type StreamTransformer,
+  type StreamTuple,
+} from "@sgmonda/streamfu"
+
+// (chunk, index) => value | Promise<value> — same shape that `map` accepts.
+const double: StreamTransformer<number, number> = (n) => n * 2
+
+// A pipe-able step: either a function or a TransformStream.
+const onlyEven: StreamPipeFn<number, number> = (rs) =>
+  rs.pipeThrough(
+    new TransformStream({
+      transform(n, c) {
+        if (n % 2 === 0) c.enqueue(n)
+      },
+    }),
+  )
+
+// (acc, chunk, index) => acc | Promise<acc> — what `reduce` and `scan` expect.
+const sum: StreamReducer<number, number> = (acc, n) => acc + n
+
+// `zip` infers chunk tuples from a tuple of ReadableStreams via StreamTuple.
+type Row = StreamTuple<readonly [ReadableStream<number>, ReadableStream<string>]>
+// → [number, string]
+```
+
+These names are part of the **Stable** surface — see [STABILITY.md](./STABILITY.md).
+
+---
+
 ## API Reference
 
 ### Stream creation
