@@ -1,7 +1,6 @@
 import { TransformStream } from "./system/stream.ts"
 import { isReadableStream } from "./system/isReadableStream.ts"
-
-type IReducer<Tin, Taccum> = (acc: Taccum, chunk: Tin, index: number) => Taccum | Promise<Taccum>
+import type { StreamReducer } from "./reduce.ts"
 
 /**
  * Curried form: returns a function that scans a stream when applied later.
@@ -10,7 +9,7 @@ type IReducer<Tin, Taccum> = (acc: Taccum, chunk: Tin, index: number) => Taccum 
  * @example pipe(numbers, scan((acc, n) => acc + n, 0))
  */
 export function scan<Tin, Taccum>(
-  fn: IReducer<Tin, Taccum>,
+  fn: StreamReducer<Tin, Taccum>,
   init: Taccum,
 ): (readable: ReadableStream<Tin>) => ReadableStream<Taccum>
 /**
@@ -40,23 +39,23 @@ export function scan<Tin, Taccum>(
  */
 export function scan<Tin, Taccum>(
   readable: ReadableStream<Tin>,
-  fn: IReducer<Tin, Taccum>,
+  fn: StreamReducer<Tin, Taccum>,
   init: Taccum,
 ): ReadableStream<Taccum>
 export function scan<Tin, Taccum>(
-  a: ReadableStream<Tin> | IReducer<Tin, Taccum>,
-  b: IReducer<Tin, Taccum> | Taccum,
+  a: ReadableStream<Tin> | StreamReducer<Tin, Taccum>,
+  b: StreamReducer<Tin, Taccum> | Taccum,
   c?: Taccum,
 ): ReadableStream<Taccum> | ((readable: ReadableStream<Tin>) => ReadableStream<Taccum>) {
-  if (isReadableStream(a)) return scanImpl(a as ReadableStream<Tin>, b as IReducer<Tin, Taccum>, c as Taccum)
-  const fn = a as IReducer<Tin, Taccum>
+  if (isReadableStream(a)) return scanImpl(a as ReadableStream<Tin>, b as StreamReducer<Tin, Taccum>, c as Taccum)
+  const fn = a as StreamReducer<Tin, Taccum>
   const init = b as Taccum
   return (readable: ReadableStream<Tin>) => scanImpl(readable, fn, init)
 }
 
 const scanImpl = <Tin, Taccum>(
   readable: ReadableStream<Tin>,
-  fn: IReducer<Tin, Taccum>,
+  fn: StreamReducer<Tin, Taccum>,
   init: Taccum,
 ): ReadableStream<Taccum> => {
   let acc: Taccum = init

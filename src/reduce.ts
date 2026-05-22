@@ -1,4 +1,4 @@
-type IReducer<Tin, Taccum> = (acc: Taccum, chunk: Tin, index: number) => Taccum | Promise<Taccum>
+export type StreamReducer<Tin, Taccum> = (acc: Taccum, chunk: Tin, index: number) => Taccum | Promise<Taccum>
 
 /**
  * Reduces a stream to a single value, using the first chunk as the initial accumulator
@@ -21,12 +21,12 @@ export function reduce<T>(
  */
 export function reduce<Tin, Taccum>(
   readable: ReadableStream<Tin>,
-  fn: IReducer<Tin, Taccum>,
+  fn: StreamReducer<Tin, Taccum>,
   initialValue: Taccum,
 ): Promise<Taccum>
 export function reduce<Tin, Taccum>(
   readable: ReadableStream<Tin>,
-  fn: IReducer<Tin, Taccum>,
+  fn: StreamReducer<Tin, Taccum>,
   initialValue?: Taccum,
 ): Promise<Taccum> {
   const hasSeed = arguments.length >= 3
