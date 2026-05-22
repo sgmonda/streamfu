@@ -14,14 +14,18 @@ Functions that create new streams from various data sources.
 Creates a readable stream from an iterable. Every item in the iterable becomes a chunk in the stream.
 
 ```typescript
-function createReadable<T>(iterable: Iterable<T> | AsyncIterable<T>): ReadableStream<T>
+function createReadable(s: string): ReadableStream<string>
+function createReadable<T>(it: AsyncIterable<T>): ReadableStream<T>
+function createReadable<T>(it: Iterable<T>): ReadableStream<T>
 ```
 
-| Parameter  | Type                              | Description                                                |
-| ---------- | --------------------------------- | ---------------------------------------------------------- |
-| `iterable` | `Iterable<T> \| AsyncIterable<T>` | Anything iterable: arrays, generators, sets, strings, etc. |
+| Parameter  | Type                                          | Description                                                |
+| ---------- | --------------------------------------------- | ---------------------------------------------------------- |
+| `iterable` | `string \| Iterable<T> \| AsyncIterable<T>`   | Anything iterable: arrays, generators, sets, strings, etc. |
 
-**Returns:** `ReadableStream<T>`
+**Returns:** `ReadableStream<T>` (or `ReadableStream<string>` for strings)
+
+Since v0.9.0 each input shape has its own overload, so the chunk type is inferred precisely — including for `AsyncIterable<T>`, which previously resolved to `never`.
 
 ```typescript
 import { createReadable } from "@sgmonda/streamfu"
