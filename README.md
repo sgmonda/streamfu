@@ -339,7 +339,7 @@ const [authenticated, anonymous] = partition(requests, async (req) => {
 > const invalid = filter(b, async (r, i) => !(await isValid(r, i)))
 > ```
 >
-> `branch + filter` evaluates the predicate **twice per chunk** and buffers each side independently — divergent if the predicate has side effects or randomness, and unbounded memory if one side stalls. Prefer `partition` whenever the predicate is non-trivial or both sides will be consumed at comparable rates.
+> `branch + filter` evaluates the predicate **twice per chunk** and buffers each side independently — divergent if the predicate has side effects or randomness, and unbounded memory if one side stalls (unless you pass `branch(records, 2, { maxBuffer })`; see [Branching and memory](#branching-and-memory-branch-v090) below). Prefer `partition` whenever the predicate is non-trivial or both sides will be consumed at comparable rates.
 
 The curried form is reusable across streams:
 
@@ -747,6 +747,53 @@ const errorBody = fromResponse(await fetch("/api/data"), { throwOnError: false }
 
 ---
 
+### Branching and memory: `branch` (v0.9.0+)
+
+`branch(stream, n)` splits a stream into `n` independent copies. Under the hood it chains `ReadableStream#tee()`, which inherits a memory-footgun from the spec: **if one branch consumes slower than the others, its queue grows without limit**. For pipelines that touch large files, infinite event streams, or long-running fetch bodies, that means O(stream) memory — silently.
+
+There are two ways to keep memory bounded:
+
+#### 1. Consume every branch in parallel
+
+When the branches do roughly the same amount of work, `Promise.all` is enough — every branch drains at a similar rate and no single one falls far behind:
+
+```typescript
+import { branch, reduce } from "@sgmonda/streamfu"
+
+const [forSum, forMax] = branch(numbers, 2)
+const [sum, max] = await Promise.all([
+  reduce(forSum, (a, b) => a + b, 0),
+  reduce(forMax, (a, b) => Math.max(a, b), -Infinity),
+])
+```
+
+The trap is the sequential pattern: `await reduce(forSum, …)` then `await reduce(forMax, …)` drains every chunk of `forSum` while the demultiplexer buffers all of them for `forMax`. Cheap for arrays of 10 numbers, catastrophic for a million-row CSV.
+
+#### 2. Cap each branch's queue with `maxBuffer`
+
+When the branches are intrinsically asymmetric (e.g. one writes to a database, the other counts in memory), pass `{ maxBuffer }` to make the slow branch throttle the rest instead of letting memory grow:
+
+```typescript
+import { branch, forEach, mapAsync, reduce } from "@sgmonda/streamfu"
+
+const [forDb, forStats] = branch(records, 2, { maxBuffer: 1024 })
+
+await Promise.all([
+  forEach(mapAsync(forDb, writeRow, { concurrency: 8 }), () => {}),
+  reduce(forStats, accumulate, initial),
+])
+```
+
+With `maxBuffer: 1024` chunks, neither branch can ever queue more than 1024 records ahead of the other. If the database side stalls, the demultiplexer waits to pull the next chunk from upstream — the stats side experiences backpressure but does not lose data and does not throw. The slowest active branch sets the pace for the group.
+
+> **Default is unbounded.** Omitting `maxBuffer` keeps the historical behaviour (chained `tee()`, zero overhead). The opt-in form is the only way to get the bounded version today; the default may tighten in a future major release once benchmarks settle the right size.
+>
+> **No drop policies.** `maxBuffer` only does backpressure. If a future release adds `onOverflow: "throw" | "drop-oldest" | "drop-newest"`, the current `{ maxBuffer }` semantics remain the implicit default (`"block"`).
+>
+> **Cross-link:** the same footgun shows up in the `branch + filter` alternative discussed in the [`partition` caveat](#partitioning-partition-v090) above — there too, `branch(records, 2, { maxBuffer })` makes the pattern safe.
+
+---
+
 ## API Reference
 
 ### Stream creation
@@ -766,35 +813,35 @@ const errorBody = fromResponse(await fetch("/api/data"), { throwOnError: false }
 
 These return a **new stream** — the original is not consumed.
 
-| Function                                 | Description                                                  |
-| ---------------------------------------- | ------------------------------------------------------------ |
-| `map(stream, ...fns)`                    | Transform each chunk (supports chaining multiple transforms) |
-| `mapAsync(stream, fn, opts?)`            | Async transform with bounded concurrency for I/O             |
-| `mapSettled(stream, fn, opts?)`          | Like `mapAsync` but never aborts — emits tagged results      |
-| `catchError(stream, handler)`            | Stream-level recovery: fallback chunk + close on error       |
-| `filter(stream, fn)`                     | Keep only chunks matching a predicate                        |
-| `partition(stream, fn)`                  | Split into `[matching, nonMatching]` in one pass             |
-| `groupConsecutive(stream, keyFn)`        | Emit `[key, run]` tuples for consecutive same-key chunks     |
-| `unique(stream, keyFn?)`                 | Dedup globally by key (O(unique keys) memory, Set semantics) |
-| `uniqueConsecutive(stream, keyFn?)`      | Drop consecutive same-key duplicates only (O(1) memory)      |
-| `scan(stream, fn, init)`                 | Like `reduce` but emits the accumulator after each chunk     |
-| `tap(stream, fn)`                        | Run a side-effect on each chunk, forward chunks untouched    |
-| `flat(stream, depth?)`                   | Flatten a stream of arrays                                   |
-| `flatMap(stream, fn)`                    | Map + flatten in one step                                    |
-| `batch(stream, size)`                    | Group consecutive chunks into arrays of `size`               |
-| `slice(stream, start, end?)`             | Extract a portion of the stream                              |
-| `take(stream, n)`                        | Keep the first `n` chunks (alias of `slice(s, 0, n)`)        |
-| `drop(stream, n)`                        | Skip the first `n` chunks (alias of `slice(s, n)`)           |
-| `splice(stream, start, count, ...items)` | Remove/insert chunks at a position                           |
-| `concat(...streams)`                     | Concatenate multiple streams sequentially                    |
-| `merge(...streams)`                      | Interleave multiple streams as chunks arrive                 |
-| `zip(...streams)`                        | Combine streams into a stream of tuples                      |
-| `lines(stream)`                          | Split a text or byte stream into lines (UTF-8)               |
-| `csvLines(stream)`                       | Like `lines()`, but preserves `\n` inside quoted CSV fields  |
-| `csv(stream, opts?)`                     | Parse CSV (RFC 4180) into objects or arrays with header opts |
-| `ndjson(stream)`                         | Parse NDJSON / JSON Lines into typed objects (line-aware)    |
-| `pipe(stream, ...fns)`                   | Chain functions or `TransformStream`s                        |
-| `branch(stream, n)`                      | Split a stream into `n` independent copies                   |
+| Function                                 | Description                                                             |
+| ---------------------------------------- | ----------------------------------------------------------------------- |
+| `map(stream, ...fns)`                    | Transform each chunk (supports chaining multiple transforms)            |
+| `mapAsync(stream, fn, opts?)`            | Async transform with bounded concurrency for I/O                        |
+| `mapSettled(stream, fn, opts?)`          | Like `mapAsync` but never aborts — emits tagged results                 |
+| `catchError(stream, handler)`            | Stream-level recovery: fallback chunk + close on error                  |
+| `filter(stream, fn)`                     | Keep only chunks matching a predicate                                   |
+| `partition(stream, fn)`                  | Split into `[matching, nonMatching]` in one pass                        |
+| `groupConsecutive(stream, keyFn)`        | Emit `[key, run]` tuples for consecutive same-key chunks                |
+| `unique(stream, keyFn?)`                 | Dedup globally by key (O(unique keys) memory, Set semantics)            |
+| `uniqueConsecutive(stream, keyFn?)`      | Drop consecutive same-key duplicates only (O(1) memory)                 |
+| `scan(stream, fn, init)`                 | Like `reduce` but emits the accumulator after each chunk                |
+| `tap(stream, fn)`                        | Run a side-effect on each chunk, forward chunks untouched               |
+| `flat(stream, depth?)`                   | Flatten a stream of arrays                                              |
+| `flatMap(stream, fn)`                    | Map + flatten in one step                                               |
+| `batch(stream, size)`                    | Group consecutive chunks into arrays of `size`                          |
+| `slice(stream, start, end?)`             | Extract a portion of the stream                                         |
+| `take(stream, n)`                        | Keep the first `n` chunks (alias of `slice(s, 0, n)`)                   |
+| `drop(stream, n)`                        | Skip the first `n` chunks (alias of `slice(s, n)`)                      |
+| `splice(stream, start, count, ...items)` | Remove/insert chunks at a position                                      |
+| `concat(...streams)`                     | Concatenate multiple streams sequentially                               |
+| `merge(...streams)`                      | Interleave multiple streams as chunks arrive                            |
+| `zip(...streams)`                        | Combine streams into a stream of tuples                                 |
+| `lines(stream)`                          | Split a text or byte stream into lines (UTF-8)                          |
+| `csvLines(stream)`                       | Like `lines()`, but preserves `\n` inside quoted CSV fields             |
+| `csv(stream, opts?)`                     | Parse CSV (RFC 4180) into objects or arrays with header opts            |
+| `ndjson(stream)`                         | Parse NDJSON / JSON Lines into typed objects (line-aware)               |
+| `pipe(stream, ...fns)`                   | Chain functions or `TransformStream`s                                   |
+| `branch(stream, n, opts?)`               | Split a stream into `n` copies; `opts.maxBuffer` caps per-branch memory |
 
 ### Consumers (consuming)
 
