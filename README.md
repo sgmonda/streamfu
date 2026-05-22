@@ -516,6 +516,28 @@ If the predicate throws/rejects or the upstream errors before a match, the retur
 
 ---
 
+### `reduce` without an initial value (v0.9.0+)
+
+`reduce(stream, fn)` mirrors `Array.prototype.reduce(fn)`: the **first chunk becomes the accumulator** and `fn` is invoked from the second chunk with `index = 1`. Useful when the operation has no natural neutral element — `Math.max`, `Math.min`, "pick the most recent record", string concatenation when the empty string would change semantics.
+
+```typescript
+import { createReadable, reduce } from "@sgmonda/streamfu"
+
+// No need to remember -Infinity / Infinity:
+const max = await reduce(createReadable([4, 1, 9, 3]), (a, b) => Math.max(a, b)) // 9
+const min = await reduce(createReadable([4, 1, 9, 3]), (a, b) => Math.min(a, b)) // 1
+
+// The seeded overload is unchanged — pick the form that matches the operation.
+const sum = await reduce(createReadable([1, 2, 3]), (a, b) => a + b) // 6
+const sumWithBias = await reduce(createReadable([1, 2, 3]), (a, b) => a + b, 100) // 106
+```
+
+> **Empty stream.** Calling `reduce(s, fn)` on an empty stream **rejects** the returned promise with `TypeError("reduce of empty stream with no initial value")`, matching `Array.prototype.reduce`'s behaviour. The rejection is async (the runtime cannot know the stream is empty until it pulls). If your stream may be empty, either pass an explicit `initialValue` or wrap the call in a `.catch` / `try/await`.
+>
+> **When to keep the seeded overload.** Prefer `reduce(s, fn, init)` when the accumulator is a different type than the chunks (e.g. building a `Map` from items), when the seed is non-neutral (`0` for sum is neutral; `{}` for object-building is not), or when the stream is allowed to be empty and the seeded result is meaningful.
+
+---
+
 ### NDJSON ingest: `ndjson` (v0.9.0+)
 
 `ndjson` parses [Newline-Delimited JSON](https://github.com/ndjson/ndjson-spec) (also known as JSON Lines / `.jsonl`) in a single call. It is what you actually want when the recipe "split by lines, then `JSON.parse` each" comes up — three real-world details that the naïve composition gets wrong are handled by default:
@@ -847,21 +869,21 @@ These return a **new stream** — the original is not consumed.
 
 These **consume the stream** — it cannot be reused afterward.
 
-| Function                   | Description                                        |
-| -------------------------- | -------------------------------------------------- |
-| `reduce(stream, fn, init)` | Reduce to a single value                           |
-| `groupBy(stream, keyFn)`   | Eager `Map<K, T[]>` keyed by `keyFn` (O(n) memory) |
-| `list(stream)`             | Collect all chunks into an array                   |
-| `count(stream)`            | Count the number of chunks                         |
-| `some(stream, fn)`         | Check if any chunk matches                         |
-| `every(stream, fn)`        | Check if all chunks match                          |
-| `forEach(stream, fn)`      | Execute a function for each chunk                  |
-| `includes(stream, value)`  | Check if a value exists in the stream              |
-| `at(stream, index)`        | Get the chunk at a specific index                  |
-| `indexOf(stream, value)`   | Find the index of a value                          |
-| `find(stream, fn)`         | First chunk matching a predicate, or `undefined`   |
-| `join(stream, separator?)` | Join all chunks into a string                      |
-| `toBuffer(stream)`         | Concatenate binary/text chunks into a `Uint8Array` |
+| Function                    | Description                                                                      |
+| --------------------------- | -------------------------------------------------------------------------------- |
+| `reduce(stream, fn, init?)` | Reduce to a single value; `init` optional (first chunk is the seed when omitted) |
+| `groupBy(stream, keyFn)`    | Eager `Map<K, T[]>` keyed by `keyFn` (O(n) memory)                               |
+| `list(stream)`              | Collect all chunks into an array                                                 |
+| `count(stream)`             | Count the number of chunks                                                       |
+| `some(stream, fn)`          | Check if any chunk matches                                                       |
+| `every(stream, fn)`         | Check if all chunks match                                                        |
+| `forEach(stream, fn)`       | Execute a function for each chunk                                                |
+| `includes(stream, value)`   | Check if a value exists in the stream                                            |
+| `at(stream, index)`         | Get the chunk at a specific index                                                |
+| `indexOf(stream, value)`    | Find the index of a value                                                        |
+| `find(stream, fn)`          | First chunk matching a predicate, or `undefined`                                 |
+| `join(stream, separator?)`  | Join all chunks into a string                                                    |
+| `toBuffer(stream)`          | Concatenate binary/text chunks into a `Uint8Array`                               |
 
 ### Consuming vs non-consuming
 
