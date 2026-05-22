@@ -34,7 +34,8 @@ The streamfu public API is everything exported from `mod.ts`. As of v0.9.0, ever
 | Consumers       | Stable | `reduce`, `list`, `at`, `some`, `every`, `includes`, `indexOf`, `find`, `forEach`, `count`, `join`, `toBuffer`, `groupBy`                                                                                 |
 | Multi-stream    | Stable | `concat`, `zip`, `merge`, `branch`, `partition`                                                                                                                                                           |
 | Composition     | Stable | `pipe`                                                                                                                                                                                                    |
-| Sources         | Stable | `createReadable`, `createWritable`, `iterate`, `range`, `words`, `lines`                                                                                                                                  |
+| Sources         | Stable | `createReadable`, `createWritable`, `iterate`, `range`, `words`, `lines`, `fromEvents`, `fromPromise`, `fromResponse`                                                                                     |
+| Errors          | Stable | `NdjsonParseError`, `CsvParseError`, `FromResponseError`                                                                                                                                                  |
 
 **Experimental:** none in v0.9.0.
 

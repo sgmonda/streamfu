@@ -640,17 +640,127 @@ const robust = pipe(
 
 ---
 
+### Sources for web pipelines: `fromEvents` / `fromPromise` / `fromResponse` (v0.9.0+)
+
+Three sources that turn the most common web inputs — DOM/WebSocket/EventSource events, deferred promises, and `fetch` responses — into a `ReadableStream` you can drop into `pipe` without boilerplate. They sit alongside `createReadable`, `range`, `iterate`, and `words`; like those, they are **not** curried (they take an external input, not an upstream stream).
+
+#### `fromEvents(target, type, opts?)`
+
+Bridges any [`EventTarget`](https://developer.mozilla.org/en-US/docs/Web/API/EventTarget) (DOM elements, `WebSocket`, `EventSource`, `MessagePort`, `AbortSignal`, `BroadcastChannel`, …) into `ReadableStream<E>`. Cancelling the stream, aborting `opts.signal`, or matching `opts.once` all detach every registered listener, so there are no leaks regardless of which path closes the pipeline.
+
+```typescript
+import { forEach, fromEvents, pipe } from "@sgmonda/streamfu"
+
+// 1) DOM clicks — coordinated abort via AbortSignal.
+const ac = new AbortController()
+pipe(
+  fromEvents<MouseEvent>(button, "click", { signal: ac.signal }),
+  forEach((e) => console.log(e.clientX)),
+)
+// later: ac.abort() — closes the stream and removes the listener in one step.
+
+// 2) WebSocket messages with typed payload.
+const ws = new WebSocket("wss://example.com/events")
+const events = pipe(
+  fromEvents<MessageEvent<string>>(ws, "message"),
+  map((e) => JSON.parse(e.data) as Event),
+)
+
+// 3) Coordinated page-close handler — listen to multiple event types at once,
+// then close after the first one fires.
+pipe(
+  fromEvents(window, ["pagehide", "beforeunload"], { once: true }),
+  forEach(() => flushPendingWrites()),
+)
+```
+
+> **Buffering.** `fromEvents` uses the underlying `ReadableStream` queue with **no upper bound**: events are push-based and the queue grows if the consumer falls behind. High-frequency sources (`mousemove`, `scroll`, `pointermove`) should be throttled, debounced, or sampled downstream (`slice(0, N)`, or `throttle` / `debounce` in a future minor) to bound memory.
+>
+> **Node `EventEmitter`** is not directly supported — the surface uses the standard `EventTarget` interface. Bridge an emitter with `events.on` and `createReadable`:
+>
+> ```typescript
+> import { on } from "node:events"
+> import { createReadable } from "@sgmonda/streamfu"
+> const data = createReadable(on(emitter, "data")) // async-iterable adapter
+> ```
+
+#### `fromPromise(promise | () => promise)`
+
+Turns a `Promise<T>` into a one-emission stream. Resolution emits the value and closes; rejection errors the stream **without wrapping** the reason. Two overloads:
+
+```typescript
+import { concat, fromPromise, pipe } from "@sgmonda/streamfu"
+
+// 1) Eager — natural for the common case.
+const user = fromPromise(fetchUser(id))
+for await (const u of user) render(u)
+
+// 2) Lazy factory — defers the work until the consumer reaches this segment.
+// With `concat`, the cached fetch only runs if the live stream hasn't already
+// served something earlier.
+const stream = concat(
+  fromPromise(() => fetchCached()), // not called until start() runs
+  liveStream,
+)
+```
+
+> **The promise cannot be cancelled.** Cancelling the returned stream stops the stream from emitting, but JavaScript has no general-purpose promise cancellation, so the underlying work runs to completion. For HTTP requests, pass an `AbortSignal` to `fetch` itself — that cancels the request — and then wrap the resulting `Response` with `fromResponse`.
+
+#### `fromResponse(response, opts?)`
+
+Returns `response.body` as `ReadableStream<Uint8Array>`, but with two safe defaults that catch the most common footguns of raw `response.body!`:
+
+1. **`!response.ok` throws synchronously** with a `FromResponseError`. This catches the case where an HTML error page from a `500` would otherwise be parsed downstream as NDJSON / CSV and fail much later, with a confusing message.
+2. **`response.body === null` throws synchronously** (e.g. `204 No Content`, `HEAD` responses).
+
+Both checks are opt-out via `throwOnError: false` / `throwOnEmpty: false`.
+
+```typescript
+import { csv, forEach, fromResponse, FromResponseError, ndjson, pipe } from "@sgmonda/streamfu"
+
+// 1) fetch → NDJSON.
+const events = ndjson<Event>(fromResponse(await fetch("/events.ndjson")))
+for await (const ev of events) handle(ev)
+
+// 2) fetch → CSV with explicit HTTP error handling.
+try {
+  pipe(
+    fromResponse(await fetch("/export.csv")),
+    csv(),
+    forEach(saveRow),
+  )
+} catch (e) {
+  if (e instanceof FromResponseError) {
+    console.error(`HTTP ${e.status} ${e.statusText} for ${e.url}`)
+  } else {
+    throw e
+  }
+}
+
+// 3) Consume an error body anyway (e.g. JSON error envelopes that ship with 4xx).
+const errorBody = fromResponse(await fetch("/api/data"), { throwOnError: false })
+```
+
+> **Cancellation.** Cancelling the returned stream closes the underlying body connection (the runtime aborts the download). To cancel the request itself, pass an `AbortSignal` to `fetch`; the body cancellation cascade then completes the cleanup.
+>
+> **Synchronous validation.** `FromResponseError` is thrown the moment you call `fromResponse`, not on the first `read()`. This makes `try` / `catch` ergonomic on the line where you build the source and surfaces HTTP failures before the pipeline runs.
+
+---
+
 ## API Reference
 
 ### Stream creation
 
-| Function                   | Description                                                           |
-| -------------------------- | --------------------------------------------------------------------- |
-| `createReadable(iterable)` | Create a stream from arrays, generators, sets, strings — any iterable |
-| `createWritable(fn)`       | Create a writable stream from a callback function                     |
-| `range(min, max, step?)`   | Generate a stream of numbers in a range                               |
-| `words(chars, length)`     | Generate a stream of random strings                                   |
-| `iterate(fn)`              | Generate a stream by calling `fn(i)` until it returns `null`          |
+| Function                          | Description                                                                  |
+| --------------------------------- | ---------------------------------------------------------------------------- |
+| `createReadable(iterable)`        | Create a stream from arrays, generators, sets, strings — any iterable        |
+| `createWritable(fn)`              | Create a writable stream from a callback function                            |
+| `range(min, max, step?)`          | Generate a stream of numbers in a range                                      |
+| `words(chars, length)`            | Generate a stream of random strings                                          |
+| `iterate(fn)`                     | Generate a stream by calling `fn(i)` until it returns `null`                 |
+| `fromEvents(target, type, opts?)` | Bridge an `EventTarget` into a stream (DOM, WebSocket, AbortSignal, …)       |
+| `fromPromise(promise \| () => p)` | Turn a promise (or lazy factory) into a one-emission stream                  |
+| `fromResponse(response, opts?)`   | Read a `fetch` `Response` body with safe defaults (`!ok` / null-body throws) |
 
 ### Transformations (non-consuming)
 
