@@ -4,7 +4,7 @@
  * @template Tin The input stream chunk type
  * @template Tout The output stream chunk type
  */
-type IPipeFn<Tin, Tout> =
+export type StreamPipeFn<Tin, Tout> =
   | ((readable: ReadableStream<Tin>) => ReadableStream<Tout>)
   | TransformStream<Tin, Tout>
 
@@ -16,7 +16,7 @@ type IPipeFn<Tin, Tout> =
  * @param fn1 Transform from A to B
  * @returns A readable stream of B chunks
  */
-export function pipe<A, B>(readable: ReadableStream<A>, fn1: IPipeFn<A, B>): ReadableStream<B>
+export function pipe<A, B>(readable: ReadableStream<A>, fn1: StreamPipeFn<A, B>): ReadableStream<B>
 /**
  * Passes a readable stream through 2 chained transform functions.
  * Types are inferred through the chain.
@@ -28,8 +28,8 @@ export function pipe<A, B>(readable: ReadableStream<A>, fn1: IPipeFn<A, B>): Rea
  */
 export function pipe<A, B, C>(
   readable: ReadableStream<A>,
-  fn1: IPipeFn<A, B>,
-  fn2: IPipeFn<B, C>,
+  fn1: StreamPipeFn<A, B>,
+  fn2: StreamPipeFn<B, C>,
 ): ReadableStream<C>
 /**
  * Passes a readable stream through 3 chained transform functions.
@@ -43,9 +43,9 @@ export function pipe<A, B, C>(
  */
 export function pipe<A, B, C, D>(
   readable: ReadableStream<A>,
-  fn1: IPipeFn<A, B>,
-  fn2: IPipeFn<B, C>,
-  fn3: IPipeFn<C, D>,
+  fn1: StreamPipeFn<A, B>,
+  fn2: StreamPipeFn<B, C>,
+  fn3: StreamPipeFn<C, D>,
 ): ReadableStream<D>
 /**
  * Passes a readable stream through 4 chained transform functions.
@@ -60,10 +60,10 @@ export function pipe<A, B, C, D>(
  */
 export function pipe<A, B, C, D, E>(
   readable: ReadableStream<A>,
-  fn1: IPipeFn<A, B>,
-  fn2: IPipeFn<B, C>,
-  fn3: IPipeFn<C, D>,
-  fn4: IPipeFn<D, E>,
+  fn1: StreamPipeFn<A, B>,
+  fn2: StreamPipeFn<B, C>,
+  fn3: StreamPipeFn<C, D>,
+  fn4: StreamPipeFn<D, E>,
 ): ReadableStream<E>
 /**
  * Passes a readable stream through 5 chained transform functions.
@@ -79,11 +79,11 @@ export function pipe<A, B, C, D, E>(
  */
 export function pipe<A, B, C, D, E, F>(
   readable: ReadableStream<A>,
-  fn1: IPipeFn<A, B>,
-  fn2: IPipeFn<B, C>,
-  fn3: IPipeFn<C, D>,
-  fn4: IPipeFn<D, E>,
-  fn5: IPipeFn<E, F>,
+  fn1: StreamPipeFn<A, B>,
+  fn2: StreamPipeFn<B, C>,
+  fn3: StreamPipeFn<C, D>,
+  fn4: StreamPipeFn<D, E>,
+  fn5: StreamPipeFn<E, F>,
 ): ReadableStream<F>
 /**
  * Passes a readable stream through 6 chained transform functions.
@@ -100,12 +100,12 @@ export function pipe<A, B, C, D, E, F>(
  */
 export function pipe<A, B, C, D, E, F, G>(
   readable: ReadableStream<A>,
-  fn1: IPipeFn<A, B>,
-  fn2: IPipeFn<B, C>,
-  fn3: IPipeFn<C, D>,
-  fn4: IPipeFn<D, E>,
-  fn5: IPipeFn<E, F>,
-  fn6: IPipeFn<F, G>,
+  fn1: StreamPipeFn<A, B>,
+  fn2: StreamPipeFn<B, C>,
+  fn3: StreamPipeFn<C, D>,
+  fn4: StreamPipeFn<D, E>,
+  fn5: StreamPipeFn<E, F>,
+  fn6: StreamPipeFn<F, G>,
 ): ReadableStream<G>
 /**
  * Passes a readable stream through 7 chained transform functions.
@@ -123,13 +123,13 @@ export function pipe<A, B, C, D, E, F, G>(
  */
 export function pipe<A, B, C, D, E, F, G, H>(
   readable: ReadableStream<A>,
-  fn1: IPipeFn<A, B>,
-  fn2: IPipeFn<B, C>,
-  fn3: IPipeFn<C, D>,
-  fn4: IPipeFn<D, E>,
-  fn5: IPipeFn<E, F>,
-  fn6: IPipeFn<F, G>,
-  fn7: IPipeFn<G, H>,
+  fn1: StreamPipeFn<A, B>,
+  fn2: StreamPipeFn<B, C>,
+  fn3: StreamPipeFn<C, D>,
+  fn4: StreamPipeFn<D, E>,
+  fn5: StreamPipeFn<E, F>,
+  fn6: StreamPipeFn<F, G>,
+  fn7: StreamPipeFn<G, H>,
 ): ReadableStream<H>
 /**
  * Passes a readable stream through 8 chained transform functions.
@@ -148,14 +148,14 @@ export function pipe<A, B, C, D, E, F, G, H>(
  */
 export function pipe<A, B, C, D, E, F, G, H, I>(
   readable: ReadableStream<A>,
-  fn1: IPipeFn<A, B>,
-  fn2: IPipeFn<B, C>,
-  fn3: IPipeFn<C, D>,
-  fn4: IPipeFn<D, E>,
-  fn5: IPipeFn<E, F>,
-  fn6: IPipeFn<F, G>,
-  fn7: IPipeFn<G, H>,
-  fn8: IPipeFn<H, I>,
+  fn1: StreamPipeFn<A, B>,
+  fn2: StreamPipeFn<B, C>,
+  fn3: StreamPipeFn<C, D>,
+  fn4: StreamPipeFn<D, E>,
+  fn5: StreamPipeFn<E, F>,
+  fn6: StreamPipeFn<F, G>,
+  fn7: StreamPipeFn<G, H>,
+  fn8: StreamPipeFn<H, I>,
 ): ReadableStream<I>
 /**
  * Passes a readable stream through 9 chained transform functions.
@@ -175,20 +175,20 @@ export function pipe<A, B, C, D, E, F, G, H, I>(
  */
 export function pipe<A, B, C, D, E, F, G, H, I, J>(
   readable: ReadableStream<A>,
-  fn1: IPipeFn<A, B>,
-  fn2: IPipeFn<B, C>,
-  fn3: IPipeFn<C, D>,
-  fn4: IPipeFn<D, E>,
-  fn5: IPipeFn<E, F>,
-  fn6: IPipeFn<F, G>,
-  fn7: IPipeFn<G, H>,
-  fn8: IPipeFn<H, I>,
-  fn9: IPipeFn<I, J>,
+  fn1: StreamPipeFn<A, B>,
+  fn2: StreamPipeFn<B, C>,
+  fn3: StreamPipeFn<C, D>,
+  fn4: StreamPipeFn<D, E>,
+  fn5: StreamPipeFn<E, F>,
+  fn6: StreamPipeFn<F, G>,
+  fn7: StreamPipeFn<G, H>,
+  fn8: StreamPipeFn<H, I>,
+  fn9: StreamPipeFn<I, J>,
 ): ReadableStream<J>
 // deno-lint-ignore no-explicit-any
-export function pipe(readable: ReadableStream<any>, ...fns: IPipeFn<any, any>[]): ReadableStream<any>
+export function pipe(readable: ReadableStream<any>, ...fns: StreamPipeFn<any, any>[]): ReadableStream<any>
 // deno-lint-ignore no-explicit-any
-export function pipe(readable: ReadableStream<any>, ...fns: IPipeFn<any, any>[]): ReadableStream<any> {
+export function pipe(readable: ReadableStream<any>, ...fns: StreamPipeFn<any, any>[]): ReadableStream<any> {
   return fns.reduce(
     // deno-lint-ignore no-explicit-any
     (prev, step) => (isTransformStream(step) ? prev.pipeThrough(step) : step(prev)) as ReadableStream<any>,
