@@ -1,6 +1,6 @@
 import { assertEquals } from "asserts"
 import { TransformStream } from "./system/stream.ts"
-import type { StreamPipeFn, StreamReducer, StreamTransformer } from "../mod.ts"
+import type { StreamPipeFn, StreamReducer, StreamTransformer, StreamTuple } from "../mod.ts"
 
 Deno.test("public types", async ({ step }) => {
   await step("StreamTransformer<A, B> describes a (chunk, index) => B | Promise<B>", () => {
@@ -22,5 +22,11 @@ Deno.test("public types", async ({ step }) => {
     const async: StreamReducer<number, number> = (acc, n, _i) => Promise.resolve(acc + n)
     assertEquals(sum(1, 2, 0), 3)
     assertEquals(typeof async, "function")
+  })
+
+  await step("StreamTuple<T> infers chunk types from a tuple of ReadableStreams", () => {
+    type T = StreamTuple<readonly [ReadableStream<number>, ReadableStream<string>]>
+    const tuple: T = [1, "a"]
+    assertEquals(tuple, [1, "a"])
   })
 })

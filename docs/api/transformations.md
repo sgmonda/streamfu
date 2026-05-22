@@ -209,7 +209,7 @@ const result = await list(
 Combines multiple streams into a stream of tuples. The shortest stream determines the output length.
 
 ```typescript
-function zip<T extends readonly ReadableStream<unknown>[]>(...readables: T): ReadableStream<ITuple<T>>
+function zip<T extends readonly ReadableStream<unknown>[]>(...readables: T): ReadableStream<StreamTuple<T>>
 ```
 
 | Parameter      | Type               | Description        |
