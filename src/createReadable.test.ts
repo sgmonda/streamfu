@@ -42,7 +42,7 @@ Deno.test("createReadable()", async ({ step }) => {
   async function runTest({ title, iterable, expected }: typeof TEST_CASES[number]) {
     await step(title, async () => {
       const readable = createReadable(iterable)
-      const observed = await list(readable as ReadableStream)
+      const observed = await list(readable)
       assertEquals(observed, expected)
     })
   }
