@@ -1,4 +1,4 @@
-import { assertEquals } from "asserts"
+import { assertEquals, assertRejects } from "asserts"
 import { createReadable } from "./createReadable.ts"
 import { createWritable } from "./createWritable.ts"
 import { drop } from "./drop.ts"
@@ -10,6 +10,19 @@ import { slice } from "./slice.ts"
 import { take } from "./take.ts"
 import { tap } from "./tap.ts"
 import { uniqueConsecutive } from "./uniqueConsecutive.ts"
+
+const errorAfter = <T>(items: T[], error: unknown): ReadableStream<T> => {
+  let i = 0
+  return new ReadableStream<T>({
+    pull: (controller) => {
+      if (i < items.length) {
+        controller.enqueue(items[i++])
+        return
+      }
+      controller.error(error)
+    },
+  })
+}
 
 const NO_TRANSFORM_CASES = [{
   title: "drains a list of numbers into a writable",
@@ -95,5 +108,62 @@ Deno.test("pipeTo() — with intermediate transforms", async ({ step }) => {
       }),
     )
     assertEquals(buffer, ["#40", "#50", "#60"])
+  })
+})
+
+Deno.test("pipeTo() — error propagation", async ({ step }) => {
+  await step("source error: promise rejects with the source's error", async () => {
+    const buffer: number[] = []
+    const writable = createWritable<number>((chunk) => {
+      buffer.push(chunk)
+    })
+    const boom = new Error("source boom")
+    await assertRejects(
+      () => pipeTo(errorAfter([1, 2], boom), writable),
+      Error,
+      "source boom",
+    )
+    assertEquals(buffer, [1, 2])
+  })
+
+  await step("transform error: promise rejects and the failing chunk is not written", async () => {
+    const buffer: number[] = []
+    const writable = createWritable<number>((chunk) => {
+      buffer.push(chunk)
+    })
+    await assertRejects(
+      () =>
+        pipeTo(
+          createReadable([1, 2, 3]),
+          (r) =>
+            map(r, (n) => {
+              if (n === 2) throw new Error("transform boom")
+              return n
+            }),
+          writable,
+        ),
+      Error,
+      "transform boom",
+    )
+    assertEquals(buffer, [1])
+  })
+
+  await step("sink error: promise rejects with the sink's error and cancels the source", async () => {
+    let sourceCancelled = false
+    const source = new ReadableStream<number>({
+      start: (controller) => {
+        controller.enqueue(1)
+        controller.enqueue(2)
+        controller.enqueue(3)
+      },
+      cancel: () => {
+        sourceCancelled = true
+      },
+    })
+    const writable = createWritable<number>(() => {
+      throw new Error("sink boom")
+    })
+    await assertRejects(() => pipeTo(source, writable), Error, "sink boom")
+    assertEquals(sourceCancelled, true)
   })
 })
