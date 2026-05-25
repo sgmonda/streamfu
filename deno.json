@@ -39,6 +39,7 @@
     "./ndjson": "./src/ndjson.ts",
     "./partition": "./src/partition.ts",
     "./pipe": "./src/pipe.ts",
+    "./pipeTo": "./src/pipeTo.ts",
     "./range": "./src/generators/range.ts",
     "./reduce": "./src/reduce.ts",
     "./scan": "./src/scan.ts",
