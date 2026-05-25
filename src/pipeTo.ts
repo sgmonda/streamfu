@@ -116,8 +116,6 @@ export function pipeTo<A, B, C, D, E, F, G, H, I, J>(
   fn9: StreamPipeFn<I, J>,
   writable: WritableStream<J>,
 ): Promise<void>
-// deno-lint-ignore no-explicit-any
-export function pipeTo(readable: ReadableStream<any>, ...rest: any[]): Promise<void>
 /**
  * Variadic streamfu equivalent of `ReadableStream.prototype.pipeTo`, with optional
  * intermediate transforms. Errors in the source, any transform, or the sink reject
