@@ -54,3 +54,4 @@ These **consume the stream** and return a `Promise` — it cannot be reused afte
 | [`includes(stream, value)`]({{ '/api/consumers'  | relative_url }}#includes) |
 | [`indexOf(stream, value)`]({{ '/api/consumers'   | relative_url }}#indexof)  |
 | [`join(stream, separator?)`]({{ '/api/consumers' | relative_url }}#join)    |
+| [`pipeTo(stream, ...fns, sink)`]({{ '/api/consumers' | relative_url }}#pipeto) |

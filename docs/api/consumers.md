@@ -231,3 +231,48 @@ const csv = await join(createReadable([1, 2, 3]), ",")
 const sentence = await join(createReadable(["hello", "world"]), " ")
 // "hello world"
 ```
+
+---
+
+## pipeTo
+
+Drains a stream into a `WritableStream`, optionally composing intermediate transforms first. Variadic streamfu equivalent of `ReadableStream.prototype.pipeTo`.
+
+```typescript
+function pipeTo<A>(readable: ReadableStream<A>, writable: WritableStream<A>): Promise<void>
+function pipeTo<A, B>(
+  readable: ReadableStream<A>,
+  fn1: StreamPipeFn<A, B>,
+  writable: WritableStream<B>,
+): Promise<void>
+// ... overloads up to 9 intermediate transforms
+```
+
+| Parameter           | Type                              | Description                                |
+| ------------------- | --------------------------------- | ------------------------------------------ |
+| `readable`          | `ReadableStream<A>`               | The source stream                          |
+| `fn1` … `fnN`       | `StreamPipeFn<…>` (0–9, optional) | Intermediate transforms (same as `pipe()`) |
+| `writable`          | `WritableStream<…>`               | The sink that receives the final chunks    |
+
+**Returns:** `Promise<void>` — resolves when the source has been fully drained into the sink. Rejects if the source, any transform, or the sink errors. When the sink fails, the source is cancelled upstream so no unbounded buffering occurs.
+
+```typescript
+import { createReadable, createWritable, filter, map, pipeTo } from "@sgmonda/streamfu"
+
+await pipeTo(
+  createReadable([1, 2, 3, 4, 5, 6]),
+  (r) => filter(r, (n) => n % 2 === 0),
+  (r) => map(r, (n) => n * 10),
+  createWritable<number>((n) => console.log(n)),
+)
+// Logs: 20, 40, 60
+```
+
+**`pipe` vs `pipeTo`:**
+
+```
+pipe    → composition; returns ReadableStream<…>.
+pipeTo  → terminal; returns Promise<void>.
+```
+
+Use `pipe` when the result still needs to be consumed, branched, or merged. Use `pipeTo` to run the pipeline to completion into a sink.

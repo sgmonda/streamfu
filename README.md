@@ -204,7 +204,7 @@ pipe(
 
 The forms are interchangeable. The direct form is unchanged from prior versions — picking which to use is a style choice, not a migration step. `lines` already has the `(stream) => stream` shape and works directly inside `pipe(s, lines)` without a curried overload.
 
-Consumers (`reduce`, `list`, `at`, `some`, `every`, `includes`, `indexOf`, `forEach`, `count`, `join`, `toBuffer`) are intentionally not curried — they return a `Promise`, so they don't fit `pipe`'s `(stream) => stream` shape.
+Consumers (`reduce`, `list`, `at`, `some`, `every`, `includes`, `indexOf`, `forEach`, `count`, `join`, `toBuffer`, `pipeTo`) are intentionally not curried — they return a `Promise`, so they don't fit `pipe`'s `(stream) => stream` shape.
 
 ### Async work with bounded concurrency: `mapAsync` (v0.9.0+)
 
@@ -816,6 +816,31 @@ With `maxBuffer: 1024` chunks, neither branch can ever queue more than 1024 reco
 
 ---
 
+### Draining to a sink: `pipeTo` (v0.9.0+)
+
+`pipeTo(readable, ...transforms?, writable)` runs a source through any number of optional transforms and drains the result into a `WritableStream`, resolving when the flow completes. It's the terminal counterpart of `pipe` — variadic streamfu equivalent of `ReadableStream.prototype.pipeTo`, with composable middle steps:
+
+```typescript
+import { createWritable, filter, map, mapAsync, ndjson, pipeTo } from "@sgmonda/streamfu"
+
+await pipeTo(
+  fromResponse(res),
+  ndjson<Row>(),
+  filter((r) => r.active),
+  mapAsync(enrich, { concurrency: 8 }),
+  createWritable(persist),
+)
+```
+
+Errors in the source, any transform, or the sink reject the returned promise. When the sink fails, the source is cancelled — no unbounded buffering upstream.
+
+**`pipe` vs `pipeTo`:**
+
+| Operator | Returns             | Role                                                                          |
+| -------- | ------------------- | ----------------------------------------------------------------------------- |
+| `pipe`   | `ReadableStream<…>` | Composition: the result can be branched, zipped, or read by another consumer. |
+| `pipeTo` | `Promise<void>`     | Terminal: the pipeline runs to completion into a `WritableStream`.            |
+
 ### Writing your own operator: public types (v0.9.0+)
 
 streamfu exports the same type aliases its built-in operators use, so a custom transform composes cleanly with `pipe`, `map`, `reduce`, `scan` and `zip`:
@@ -907,21 +932,22 @@ These return a **new stream** — the original is not consumed.
 
 These **consume the stream** — it cannot be reused afterward.
 
-| Function                    | Description                                                                      |
-| --------------------------- | -------------------------------------------------------------------------------- |
-| `reduce(stream, fn, init?)` | Reduce to a single value; `init` optional (first chunk is the seed when omitted) |
-| `groupBy(stream, keyFn)`    | Eager `Map<K, T[]>` keyed by `keyFn` (O(n) memory)                               |
-| `list(stream)`              | Collect all chunks into an array                                                 |
-| `count(stream)`             | Count the number of chunks                                                       |
-| `some(stream, fn)`          | Check if any chunk matches                                                       |
-| `every(stream, fn)`         | Check if all chunks match                                                        |
-| `forEach(stream, fn)`       | Execute a function for each chunk                                                |
-| `includes(stream, value)`   | Check if a value exists in the stream                                            |
-| `at(stream, index)`         | Get the chunk at a specific index                                                |
-| `indexOf(stream, value)`    | Find the index of a value                                                        |
-| `find(stream, fn)`          | First chunk matching a predicate, or `undefined`                                 |
-| `join(stream, separator?)`  | Join all chunks into a string                                                    |
-| `toBuffer(stream)`          | Concatenate binary/text chunks into a `Uint8Array`                               |
+| Function                       | Description                                                                      |
+| ------------------------------ | -------------------------------------------------------------------------------- |
+| `reduce(stream, fn, init?)`    | Reduce to a single value; `init` optional (first chunk is the seed when omitted) |
+| `groupBy(stream, keyFn)`       | Eager `Map<K, T[]>` keyed by `keyFn` (O(n) memory)                               |
+| `list(stream)`                 | Collect all chunks into an array                                                 |
+| `count(stream)`                | Count the number of chunks                                                       |
+| `some(stream, fn)`             | Check if any chunk matches                                                       |
+| `every(stream, fn)`            | Check if all chunks match                                                        |
+| `forEach(stream, fn)`          | Execute a function for each chunk                                                |
+| `pipeTo(stream, ...fns, sink)` | Drain through optional transforms into a `WritableStream`; resolves when done    |
+| `includes(stream, value)`      | Check if a value exists in the stream                                            |
+| `at(stream, index)`            | Get the chunk at a specific index                                                |
+| `indexOf(stream, value)`       | Find the index of a value                                                        |
+| `find(stream, fn)`             | First chunk matching a predicate, or `undefined`                                 |
+| `join(stream, separator?)`     | Join all chunks into a string                                                    |
+| `toBuffer(stream)`             | Concatenate binary/text chunks into a `Uint8Array`                               |
 
 ### Consuming vs non-consuming
 
