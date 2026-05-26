@@ -9,6 +9,21 @@ import { isReadableStream } from "./system/isReadableStream.ts"
  */
 export type StreamTransformer<Tin, Tout> = (chunk: Tin, i: number) => Tout | Promise<Tout>
 
+/**
+ * Recursively resolves the output type of a chain of {@link StreamTransformer}s
+ * applied to an input of type `A`. Used by the variadic catch-all overloads of
+ * `map` to preserve inference beyond 9 transformers.
+ *
+ * @internal — not re-exported from `mod.ts`.
+ */
+// deno-lint-ignore no-explicit-any
+export type MapChainEnd<A, Fns extends readonly StreamTransformer<any, any>[]> = Fns extends
+  readonly [StreamTransformer<A, infer B>] ? B
+  // deno-lint-ignore no-explicit-any
+  : Fns extends readonly [StreamTransformer<A, infer B>, ...infer Rest extends readonly StreamTransformer<any, any>[]]
+    ? MapChainEnd<B, Rest>
+  : A
+
 // ─── Curried overloads (1..9 transformers) ───────────────────────────────────
 // Declared first so TypeScript matches them when the first argument is a
 // transformer function (not a stream).
@@ -195,18 +210,35 @@ export function map<A, B, C, D, E, F, G, H, I, J>(
 // ─── Variadic catch-all overloads (>9 transformers, or full curried) ────────
 
 /**
- * Curried form, variadic catch-all (10+ transformers).
+ * Curried form, variadic catch-all (10+ transformers). The first transformer
+ * pins `A` and `B`; the rest are inferred recursively.
+ */
+// deno-lint-ignore no-explicit-any
+export function map<A, B, Rest extends readonly StreamTransformer<any, any>[]>(
+  fn1: StreamTransformer<A, B>,
+  ...rest: Rest
+): (readable: ReadableStream<A>) => ReadableStream<MapChainEnd<B, Rest>>
+/**
+ * Direct form, variadic catch-all (10+ transformers). The stream pins `A` and
+ * the first transformer pins `B`; the rest are inferred recursively.
+ */
+// deno-lint-ignore no-explicit-any
+export function map<A, B, Rest extends readonly StreamTransformer<any, any>[]>(
+  readable: ReadableStream<A>,
+  fn1: StreamTransformer<A, B>,
+  ...rest: Rest
+): ReadableStream<MapChainEnd<B, Rest>>
+/**
+ * Direct form, fallback for callers that spread `...transformers` instead of
+ * passing arguments positionally. Inference degrades to `unknown` because the
+ * spread hides the per-position types.
  */
 export function map(
   // deno-lint-ignore no-explicit-any
-  ...transformers: StreamTransformer<any, any>[]
+  readable: ReadableStream<any>,
   // deno-lint-ignore no-explicit-any
-): (readable: ReadableStream<any>) => ReadableStream<any>
-/**
- * Direct form, variadic catch-all (10+ transformers).
- */
-// deno-lint-ignore no-explicit-any
-export function map(readable: ReadableStream<any>, ...transformers: StreamTransformer<any, any>[]): ReadableStream<any>
+  ...transformers: StreamTransformer<any, any>[]
+): ReadableStream<unknown>
 
 // ─── Implementation ─────────────────────────────────────────────────────────
 
