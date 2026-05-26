@@ -33,3 +33,21 @@ Deno.test("createWritable()", async ({ step }) => {
     })
   }
 })
+
+Deno.test("createWritable() — config object", async ({ step }) => {
+  await step("calls close() when the writer closes normally", async () => {
+    let closed = false
+    const buffer: number[] = []
+    const writable = createWritable<number>({
+      write: (n) => {
+        buffer.push(n)
+      },
+      close: () => {
+        closed = true
+      },
+    })
+    await createReadable([1, 2, 3]).pipeTo(writable)
+    assertEquals(buffer, [1, 2, 3])
+    assertEquals(closed, true)
+  })
+})
