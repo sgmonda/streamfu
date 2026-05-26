@@ -108,4 +108,19 @@ Deno.test("createWritable() — config object", async ({ step }) => {
     await writer.abort(abortReason)
     assertEquals(captured, abortReason)
   })
+
+  await step("highWaterMark configures the queue size (default 1)", () => {
+    const defaultWritable = createWritable<number>({ write: () => {} })
+    const defaultWriter = defaultWritable.getWriter()
+    assertEquals(defaultWriter.desiredSize, 1)
+    defaultWriter.releaseLock()
+
+    const bufferedWritable = createWritable<number>({
+      write: () => {},
+      highWaterMark: 5,
+    })
+    const bufferedWriter = bufferedWritable.getWriter()
+    assertEquals(bufferedWriter.desiredSize, 5)
+    bufferedWriter.releaseLock()
+  })
 })
