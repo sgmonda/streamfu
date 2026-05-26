@@ -883,16 +883,16 @@ These names are part of the **Stable** surface — see [STABILITY.md](./STABILIT
 
 ### Stream creation
 
-| Function                          | Description                                                                  |
-| --------------------------------- | ---------------------------------------------------------------------------- |
-| `createReadable(iterable)`        | Create a stream from arrays, generators, sets, strings — any iterable        |
-| `createWritable(fn)`              | Create a writable stream from a callback function                            |
-| `range(min, max, step?)`          | Generate a stream of numbers in a range                                      |
-| `words(chars, length)`            | Generate a stream of random strings                                          |
-| `iterate(fn)`                     | Generate a stream by calling `fn(i)` until it returns `null`                 |
-| `fromEvents(target, type, opts?)` | Bridge an `EventTarget` into a stream (DOM, WebSocket, AbortSignal, …)       |
-| `fromPromise(promise \| () => p)` | Turn a promise (or lazy factory) into a one-emission stream                  |
-| `fromResponse(response, opts?)`   | Read a `fetch` `Response` body with safe defaults (`!ok` / null-body throws) |
+| Function                          | Description                                                                                    |
+| --------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `createReadable(iterable)`        | Create a stream from arrays, generators, sets, strings — any iterable                          |
+| `createWritable(fn \| opts)`      | Create a writable stream from a callback or `{ write, close?, abort?, highWaterMark? }` config |
+| `range(min, max, step?)`          | Generate a stream of numbers in a range                                                        |
+| `words(chars, length)`            | Generate a stream of random strings                                                            |
+| `iterate(fn)`                     | Generate a stream by calling `fn(i)` until it returns `null`                                   |
+| `fromEvents(target, type, opts?)` | Bridge an `EventTarget` into a stream (DOM, WebSocket, AbortSignal, …)                         |
+| `fromPromise(promise \| () => p)` | Turn a promise (or lazy factory) into a one-emission stream                                    |
+| `fromResponse(response, opts?)`   | Read a `fetch` `Response` body with safe defaults (`!ok` / null-body throws)                   |
 
 ### Transformations (non-consuming)
 

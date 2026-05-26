@@ -51,11 +51,14 @@ const asyncStream = createReadable(async function* () {
 
 ## createWritable
 
-Creates a writable stream from a callback function. Every chunk written to the stream is passed to the function.
+Creates a writable stream from either a callback function (for simple sinks) or a config object (for sinks that need cleanup hooks or a configurable buffer).
 
 ```typescript
 function createWritable<T>(fn: (chunk: T) => void | Promise<void>): WritableStream<T>
+function createWritable<T>(opts: CreateWritableOptions<T>): WritableStream<T>
 ```
+
+### Function overload
 
 | Parameter | Type                                  | Description                                 |
 | --------- | ------------------------------------- | ------------------------------------------- |
@@ -70,6 +73,39 @@ const logStream = createWritable(console.log)
 
 // Use with pipeTo
 await someReadable.pipeTo(logStream)
+```
+
+### Config object overload
+
+| Option          | Type                                       | Required | Description                                                                                                              |
+| --------------- | ------------------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `write`         | `(chunk: T) => void \| Promise<void>`      | yes      | Called for each chunk written to the stream                                                                              |
+| `close`         | `() => void \| Promise<void>`              | no       | Called once when the writer closes normally (all chunks processed). Use to flush buffered state or release resources     |
+| `abort`         | `(reason?: unknown) => void \| Promise<void>` | no       | Called when the writer is aborted (explicitly or by an upstream error in `pipeTo`). Receives the abort reason            |
+| `highWaterMark` | `number`                                   | no       | Internal queue size. Defaults to `1`. Higher values let more chunks queue before backpressure kicks in                   |
+
+`close` and `abort` are mutually exclusive: a sink sees one of the two, never both. When `write()` itself throws, the writable enters an errored state and neither hook is invoked — wrap the failing operation in `try/catch` inside `write` if you need to react to it.
+
+```typescript
+import { createWritable } from "@sgmonda/streamfu"
+
+let batch: Row[] = []
+const dbSink = createWritable<Row>({
+  write: async (row) => {
+    batch.push(row)
+    if (batch.length >= 100) {
+      await db.insertMany(batch)
+      batch = []
+    }
+  },
+  close: async () => {
+    if (batch.length > 0) await db.insertMany(batch)
+  },
+  abort: () => {
+    batch = []
+  },
+  highWaterMark: 100,
+})
 ```
 
 ---
