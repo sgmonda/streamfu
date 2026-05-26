@@ -11,12 +11,13 @@ These return a **new `ReadableStream`** — the original is not consumed.
 
 ## map
 
-Applies one or more transform functions to each chunk. Supports chaining up to 9 transforms with full type inference.
+Applies one or more transform functions to each chunk. Type inference works for any chain depth — the first 9 transforms use explicit overloads (so errors point at the exact mismatched position); beyond 9, a recursive variadic overload preserves the inferred output type without a hard limit.
 
 ```typescript
 function map<A, B>(readable: ReadableStream<A>, fn: (chunk: A) => B | Promise<B>): ReadableStream<B>
 function map<A, B, C>(readable: ReadableStream<A>, fn1: (chunk: A) => B, fn2: (chunk: B) => C): ReadableStream<C>
-// ... up to 9 chained transforms
+// ... 9 explicit overloads
+// then a recursive variadic overload for 10+ transforms
 ```
 
 | Parameter  | Type                  | Description                     |
@@ -231,12 +232,13 @@ const result = await list(
 
 ## pipe
 
-Chains multiple stream operations with full type inference (up to 9 transforms).
+Chains multiple stream operations with full type inference at any depth. The first 9 transforms match explicit overloads (so type errors point at the exact mismatched position); 10+ transforms fall through to a recursive variadic overload that preserves the inferred end-of-chain type.
 
 ```typescript
 function pipe<A, B>(readable: ReadableStream<A>, fn1: (r: ReadableStream<A>) => ReadableStream<B>): ReadableStream<B>
 function pipe<A, B, C>(readable: ReadableStream<A>, fn1: ..., fn2: ...): ReadableStream<C>
-// ... up to 9 chained functions
+// ... 9 explicit overloads
+// then a recursive variadic overload for 10+ functions
 ```
 
 | Parameter  | Type                                        | Description         |

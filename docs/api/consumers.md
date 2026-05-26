@@ -245,7 +245,14 @@ function pipeTo<A, B>(
   fn1: StreamPipeFn<A, B>,
   writable: WritableStream<B>,
 ): Promise<void>
-// ... overloads up to 9 intermediate transforms
+// ... 9 explicit overloads with cross-validation between the final transform and the writable
+```
+
+Beyond 9 intermediate transforms the call still works at runtime, but TypeScript can no longer cross-validate the writable against the chain in one step. Workaround: build the chain with `pipe()` (whose recursive overload preserves inference at any depth) and then call `pipeTo` with 0 transforms:
+
+```typescript
+const piped = pipe(source, ...fifteen transforms)   // inferred end type
+await pipeTo(piped, sink)                            // sink validated against `piped`
 ```
 
 | Parameter           | Type                              | Description                                |

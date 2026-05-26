@@ -78,7 +78,7 @@ const result: ReadableStream<string> = pipe(
 )
 ```
 
-`map()` and `pipe()` use TypeScript function overloads (up to 9 chained transforms) to provide full type inference through transformation chains. No `any`, no type assertions needed.
+`map()` and `pipe()` provide full type inference through transformation chains. The first 9 transforms use specific function overloads (so error messages point at the exact mismatched position); a recursive variadic overload takes over at 10+ to keep inference accurate without a hard limit. No `any`, no type assertions needed.
 
 ---
 
