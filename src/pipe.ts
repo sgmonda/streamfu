@@ -9,6 +9,24 @@ export type StreamPipeFn<Tin, Tout> =
   | TransformStream<Tin, Tout>
 
 /**
+ * Recursively resolves the output type of a chain of {@link StreamPipeFn}s
+ * applied to an input of type `A`. Used by the variadic catch-all overloads
+ * of `pipe` and `pipeTo` to preserve inference beyond 9 transforms.
+ *
+ * The `any` in the constraint is required for the catch-all overload to be
+ * a viable candidate when the chain mixes input/output types.
+ *
+ * @internal — not re-exported from `mod.ts`.
+ */
+// deno-lint-ignore no-explicit-any
+export type PipeChainEnd<A, Fns extends readonly StreamPipeFn<any, any>[]> = Fns extends
+  readonly [StreamPipeFn<A, infer B>] ? B
+  // deno-lint-ignore no-explicit-any
+  : Fns extends readonly [StreamPipeFn<A, infer B>, ...infer Rest extends readonly StreamPipeFn<any, any>[]]
+    ? PipeChainEnd<B, Rest>
+  : A
+
+/**
  * Passes a readable stream through 1 transform function.
  * Types are inferred through the chain.
  *
@@ -185,8 +203,15 @@ export function pipe<A, B, C, D, E, F, G, H, I, J>(
   fn8: StreamPipeFn<H, I>,
   fn9: StreamPipeFn<I, J>,
 ): ReadableStream<J>
+/**
+ * Variadic catch-all (10+ transforms). Output type is inferred recursively
+ * from the chain, so pipelines beyond the 9-overload wall stay type-safe.
+ */
 // deno-lint-ignore no-explicit-any
-export function pipe(readable: ReadableStream<any>, ...fns: StreamPipeFn<any, any>[]): ReadableStream<any>
+export function pipe<A, Fns extends readonly StreamPipeFn<any, any>[]>(
+  readable: ReadableStream<A>,
+  ...fns: Fns
+): ReadableStream<PipeChainEnd<A, Fns>>
 // deno-lint-ignore no-explicit-any
 export function pipe(readable: ReadableStream<any>, ...fns: StreamPipeFn<any, any>[]): ReadableStream<any> {
   return fns.reduce(
