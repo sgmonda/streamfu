@@ -6,12 +6,15 @@ title: Playground
 <h1>Playground</h1>
 
 <p>
-  Edit the pipeline and hit <strong>Run</strong> — it executes in <em>your browser</em>, on the real
-  published <a href="https://jsr.io/@sgmonda/streamfu">@sgmonda/streamfu</a> build loaded from
-  <a href="https://esm.sh/@sgmonda/streamfu">esm.sh</a>. No install, no account. streamfu is built on the
-  Web Streams API, which ships natively in every modern browser, so the same code runs here, on a server,
-  and on the edge.
+  Edit the pipeline and hit <strong>Run</strong> — it executes in <em>your browser</em>, on a build of
+  <a href="https://jsr.io/@sgmonda/streamfu">@sgmonda/streamfu</a> bundled straight from this repository's
+  source. No install, no account. streamfu is built on the Web Streams API, which ships natively in every
+  modern browser, so the same code runs here, on a server, and on the edge.
 </p>
+
+<script type="importmap">
+{ "imports": { "node:process": "{{ '/assets/shim-process.js' | relative_url }}" } }
+</script>
 
 <div class="pg">
   <div class="pg-editor">
@@ -119,22 +122,11 @@ console.log(result) // [ 0, 4, 8, 12, 16, 20 ]
   .pg-note { color: var(--color-text-secondary); font-size: 0.9rem; }
 </style>
 
-<link rel="preconnect" href="https://esm.sh" />
-
 <script type="module">
-  const ESM_URL = "https://esm.sh/@sgmonda/streamfu"
-
-  // `ReadableStream.from()` is implemented in Deno/Node/Bun but not yet in any
-  // browser, so `createReadable`/`range` need it polyfilled to run here.
-  if (typeof ReadableStream.from !== "function") {
-    ReadableStream.from = (iterable) =>
-      new ReadableStream({
-        async start(controller) {
-          for await (const chunk of iterable) controller.enqueue(chunk)
-          controller.close()
-        },
-      })
-  }
+  // Built from this repo's mod.ts by `deno task playground:bundle` (locally via
+  // `deno task site`, and in the Pages deploy). So the playground always runs the
+  // project's own source — including fixes not yet published to JSR.
+  const BUNDLE_URL = "{{ '/assets/streamfu.bundle.js' | relative_url }}"
 
   const output = document.getElementById("pg-output")
   const runBtn = document.getElementById("pg-run")
@@ -158,11 +150,11 @@ console.log(result) // [ 0, 4, 8, 12, 16, 20 ]
 
   let mod = null
   try {
-    mod = await import(ESM_URL)
+    mod = await import(BUNDLE_URL)
     output.textContent = "Ready. Hit ▶ Run.\n"
   } catch (err) {
     output.textContent = ""
-    print("Could not load streamfu from esm.sh: " + (err && err.message ? err.message : err), true)
+    print("Could not load the streamfu bundle: " + (err && err.message ? err.message : err), true)
     print("Install locally instead: npm install @sgmonda/streamfu", true)
     runBtn.disabled = true
   }

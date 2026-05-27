@@ -84,7 +84,8 @@
     "test:examples:bun": "cd ./examples/bun && bun test",
     "test:examples:cloudflare-workers": "cd ./examples/cloudflare-workers && npm test",
     "test:examples:web": "cd ./examples/web && deno test --allow-all",
-    "site": "cd docs && bundle exec jekyll serve --livereload"
+    "playground:bundle": "deno bundle --platform browser mod.ts -o docs/assets/streamfu.bundle.js",
+    "site": "deno task playground:bundle && cd docs && bundle exec jekyll serve --livereload"
   },
   "fmt": {
     "useTabs": false,
