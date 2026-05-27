@@ -23,6 +23,7 @@ export * from "./src/groupBy.ts"
 export * from "./src/groupConsecutive.ts"
 export * from "./src/includes.ts"
 export * from "./src/indexOf.ts"
+export * from "./src/inspect.ts"
 export * from "./src/join.ts"
 export * from "./src/lines.ts"
 // export * from "./src/keys.ts" // TODO Implement
