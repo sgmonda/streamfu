@@ -57,6 +57,7 @@
   "imports": {
     "streams": "jsr:@std/streams",
     "asserts": "jsr:@std/assert",
+    "testing/time": "jsr:@std/testing/time",
     "fast-check": "npm:fast-check@3"
   },
   "tasks": {
