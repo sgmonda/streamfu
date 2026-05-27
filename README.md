@@ -12,11 +12,26 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![100% Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)]()
 
-Functional stream utilities for JavaScript & TypeScript
+One streaming paradigm for Node, Deno, Bun, Cloudflare Workers and the browser — built on Web Streams.
 
 [Website](http://sgmonda.com/streamfu/) · [Getting Started](#getting-started) · [API](#api-reference) · [Why streamfu?](#why-streamfu) · [Contributing](#contributing)
 
 </div>
+
+---
+
+## One paradigm, every runtime
+
+streamfu is built on the **Web Streams API** — the streaming primitive that ships natively in Node, Deno, Bun, Cloudflare Workers and every modern browser. So the same pipeline runs everywhere, unchanged:
+
+```typescript
+import { map, ndjson, pipe } from "@sgmonda/streamfu"
+
+// identical code in Node, Deno, Bun, a Worker, or the browser
+const events = pipe(response.body!, ndjson, map(normalize))
+```
+
+No per-runtime imports, no polyfills, no `node:stream` lock-in. If your code reads from `fetch().body`, a file, a socket or a `Blob`, it reads the same way on the server and on the edge. That portability — standard primitive, one codebase, five runtimes — is what sets streamfu apart from `node:stream` (Node-only) and from generic async-iterable toolkits (which don't speak the platform's stream model). And because the API mirrors `Array.prototype`, it stays readable while it travels.
 
 ---
 
@@ -26,7 +41,7 @@ Functional stream utilities for JavaScript & TypeScript
 
 **streamfu is not** a reactive programming library. There are **no Subjects**, no schedulers, no hot/cold stream model, no `multicast` / `combineLatest` / `withLatestFrom`. If you need those, you need RxJS — and streamfu won't try to replace it.
 
-**Use streamfu when** you're building data pipelines that flow chunks through transformations: NDJSON / CSV / JSONL ingest, `fetch()` streaming, database cursors, file processing, log aggregation, S3/R2 transform-and-upload. Especially when you want the same code to work on **Node, Deno, Bun, Cloudflare Workers and browsers** without changing imports.
+**Use streamfu when** you're building data pipelines that flow chunks through transformations: NDJSON / CSV / JSONL ingest, `fetch()` streaming, database cursors, file processing, log aggregation, S3/R2 transform-and-upload — and you want that pipeline to run unchanged across runtimes (see above).
 
 **Use RxJS (or similar) when** you're orchestrating events: UI state, multicast streams shared across subscribers, complex hot/cold semantics, schedulers, or anything where the producers are events rather than data chunks.
 
