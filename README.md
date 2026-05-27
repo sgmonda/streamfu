@@ -1165,6 +1165,34 @@ const sum = await reduce(forSum, (a, b) => a + b, 0)
 const count = await reduce(forCount, (acc) => acc + 1, 0)
 ```
 
+#### `tap` vs `forEach`
+
+These two look alike — both run a function for every chunk — but they sit on opposite sides of that rule:
+
+- **`tap` = side-effect mid-pipe.** Returns a `ReadableStream`, so the chunks keep flowing to the next stage. Use it to log, measure, or collect while the pipeline continues.
+- **`forEach` = consumer terminal.** Returns a `Promise<void>` and drains the stream, which can't be reused afterward. Use it as the final step when there's nothing left to transform.
+
+```typescript
+// tap — side-effect, stream keeps going (returns ReadableStream)
+const evens = pipe(
+  numbers,
+  tap((n, i) => console.log(`#${i}: ${n}`)), // logs, forwards untouched
+  filter((n) => n % 2 === 0),
+) // ← still a stream; pipe continues
+
+// forEach — terminal, drains the stream (returns Promise<void>)
+await pipe(
+  numbers,
+  filter((n) => n % 2 === 0),
+  forEach((n) => console.log(n)), // ← nothing flows after this
+)
+```
+
+| Operator              | Returns          | Consumes? | Fits in `pipe`? | Use for                           |
+| --------------------- | ---------------- | --------- | --------------- | --------------------------------- |
+| `tap(stream, fn)`     | `ReadableStream` | No        | Yes (mid-pipe)  | Logging/metrics while continuing  |
+| `forEach(stream, fn)` | `Promise<void>`  | Yes       | Yes (terminal)  | Final side-effect, no more stages |
+
 ---
 
 ## Streams the Hard Way vs streamfu
