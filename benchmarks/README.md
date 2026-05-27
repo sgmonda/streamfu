@@ -1,6 +1,6 @@
 # Benchmarks
 
-Honest, reproducible measurements for streamfu. Three things are measured, because
+Honest, reproducible measurements for streamfu. Four things are measured, because
 they pull in different directions:
 
 - **Throughput** — how fast a pipeline chews through data (`ndjson-ingest.bench.ts`).
