@@ -64,6 +64,14 @@
         
       
         
+        <a href="/streamfu/recipes" >Recipes</a>
+        
+      
+        
+        <a href="/streamfu/playground" >Playground</a>
+        
+      
+        
         <a href="/streamfu/principles" >Principles</a>
         
       
@@ -205,7 +213,7 @@
 <span class="p">)</span>
 </code></pre></div></div>
 
-<p><code class="language-plaintext highlighter-rouge">map()</code> and <code class="language-plaintext highlighter-rouge">pipe()</code> use TypeScript function overloads (up to 9 chained transforms) to provide full type inference through transformation chains. No <code class="language-plaintext highlighter-rouge">any</code>, no type assertions needed.</p>
+<p><code class="language-plaintext highlighter-rouge">map()</code> and <code class="language-plaintext highlighter-rouge">pipe()</code> provide full type inference through transformation chains. The first 9 transforms use specific function overloads (so error messages point at the exact mismatched position); a recursive variadic overload takes over at 10+ to keep inference accurate without a hard limit. No <code class="language-plaintext highlighter-rouge">any</code>, no type assertions needed.</p>
 
 <hr />
 

@@ -64,6 +64,14 @@
         
       
         
+        <a href="/streamfu/recipes" >Recipes</a>
+        
+      
+        
+        <a href="/streamfu/playground" >Playground</a>
+        
+      
+        
         <a href="/streamfu/principles" >Principles</a>
         
       
@@ -93,7 +101,9 @@
 
 <p>Creates a readable stream from an iterable. Every item in the iterable becomes a chunk in the stream.</p>
 
-<div class="language-typescript highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">function</span> <span class="nf">createReadable</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">(</span><span class="nx">iterable</span><span class="p">:</span> <span class="nx">Iterable</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span> <span class="o">|</span> <span class="nx">AsyncIterable</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">):</span> <span class="nx">ReadableStream</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span>
+<div class="language-typescript highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">function</span> <span class="nf">createReadable</span><span class="p">(</span><span class="nx">s</span><span class="p">:</span> <span class="kr">string</span><span class="p">):</span> <span class="nx">ReadableStream</span><span class="o">&lt;</span><span class="kr">string</span><span class="o">&gt;</span>
+<span class="kd">function</span> <span class="nf">createReadable</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">(</span><span class="nx">it</span><span class="p">:</span> <span class="nx">AsyncIterable</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">):</span> <span class="nx">ReadableStream</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span>
+<span class="kd">function</span> <span class="nf">createReadable</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">(</span><span class="nx">it</span><span class="p">:</span> <span class="nx">Iterable</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">):</span> <span class="nx">ReadableStream</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span>
 </code></pre></div></div>
 
 <table>
@@ -107,13 +117,15 @@
   <tbody>
     <tr>
       <td><code class="language-plaintext highlighter-rouge">iterable</code></td>
-      <td><code class="language-plaintext highlighter-rouge">Iterable&lt;T&gt; \| AsyncIterable&lt;T&gt;</code></td>
+      <td><code class="language-plaintext highlighter-rouge">string \| Iterable&lt;T&gt; \| AsyncIterable&lt;T&gt;</code></td>
       <td>Anything iterable: arrays, generators, sets, strings, etc.</td>
     </tr>
   </tbody>
 </table>
 
-<p><strong>Returns:</strong> <code class="language-plaintext highlighter-rouge">ReadableStream&lt;T&gt;</code></p>
+<p><strong>Returns:</strong> <code class="language-plaintext highlighter-rouge">ReadableStream&lt;T&gt;</code> (or <code class="language-plaintext highlighter-rouge">ReadableStream&lt;string&gt;</code> for strings)</p>
+
+<p>Since v0.9.0 each input shape has its own overload, so the chunk type is inferred precisely — including for <code class="language-plaintext highlighter-rouge">AsyncIterable&lt;T&gt;</code>, which previously resolved to <code class="language-plaintext highlighter-rouge">never</code>.</p>
 
 <div class="language-typescript highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">import</span> <span class="p">{</span> <span class="nx">createReadable</span> <span class="p">}</span> <span class="k">from</span> <span class="dl">"</span><span class="s2">@sgmonda/streamfu</span><span class="dl">"</span>
 
@@ -138,10 +150,13 @@
 
 <h2 id="createwritable">createWritable</h2>
 
-<p>Creates a writable stream from a callback function. Every chunk written to the stream is passed to the function.</p>
+<p>Creates a writable stream from either a callback function (for simple sinks) or a config object (for sinks that need cleanup hooks or a configurable buffer).</p>
 
 <div class="language-typescript highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">function</span> <span class="nf">createWritable</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">(</span><span class="nx">fn</span><span class="p">:</span> <span class="p">(</span><span class="nx">chunk</span><span class="p">:</span> <span class="nx">T</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="k">void</span> <span class="o">|</span> <span class="nb">Promise</span><span class="o">&lt;</span><span class="k">void</span><span class="o">&gt;</span><span class="p">):</span> <span class="nx">WritableStream</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span>
+<span class="kd">function</span> <span class="nf">createWritable</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">(</span><span class="nx">opts</span><span class="p">:</span> <span class="nx">CreateWritableOptions</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">):</span> <span class="nx">WritableStream</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span>
 </code></pre></div></div>
+
+<h3 id="function-overload">Function overload</h3>
 
 <table>
   <thead>
@@ -168,6 +183,68 @@
 
 <span class="c1">// Use with pipeTo</span>
 <span class="k">await</span> <span class="nx">someReadable</span><span class="p">.</span><span class="nf">pipeTo</span><span class="p">(</span><span class="nx">logStream</span><span class="p">)</span>
+</code></pre></div></div>
+
+<h3 id="config-object-overload">Config object overload</h3>
+
+<table>
+  <thead>
+    <tr>
+      <th>Option</th>
+      <th>Type</th>
+      <th>Required</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">write</code></td>
+      <td><code class="language-plaintext highlighter-rouge">(chunk: T) =&gt; void \| Promise&lt;void&gt;</code></td>
+      <td>yes</td>
+      <td>Called for each chunk written to the stream</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">close</code></td>
+      <td><code class="language-plaintext highlighter-rouge">() =&gt; void \| Promise&lt;void&gt;</code></td>
+      <td>no</td>
+      <td>Called once when the writer closes normally (all chunks processed). Use to flush buffered state or release resources</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">abort</code></td>
+      <td><code class="language-plaintext highlighter-rouge">(reason?: unknown) =&gt; void \| Promise&lt;void&gt;</code></td>
+      <td>no</td>
+      <td>Called when the writer is aborted (explicitly or by an upstream error in <code class="language-plaintext highlighter-rouge">pipeTo</code>). Receives the abort reason</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">highWaterMark</code></td>
+      <td><code class="language-plaintext highlighter-rouge">number</code></td>
+      <td>no</td>
+      <td>Internal queue size. Defaults to <code class="language-plaintext highlighter-rouge">1</code>. Higher values let more chunks queue before backpressure kicks in</td>
+    </tr>
+  </tbody>
+</table>
+
+<p><code class="language-plaintext highlighter-rouge">close</code> and <code class="language-plaintext highlighter-rouge">abort</code> are mutually exclusive: a sink sees one of the two, never both. When <code class="language-plaintext highlighter-rouge">write()</code> itself throws, the writable enters an errored state and neither hook is invoked — wrap the failing operation in <code class="language-plaintext highlighter-rouge">try/catch</code> inside <code class="language-plaintext highlighter-rouge">write</code> if you need to react to it.</p>
+
+<div class="language-typescript highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">import</span> <span class="p">{</span> <span class="nx">createWritable</span> <span class="p">}</span> <span class="k">from</span> <span class="dl">"</span><span class="s2">@sgmonda/streamfu</span><span class="dl">"</span>
+
+<span class="kd">let</span> <span class="nx">batch</span><span class="p">:</span> <span class="nx">Row</span><span class="p">[]</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="kd">const</span> <span class="nx">dbSink</span> <span class="o">=</span> <span class="nx">createWritable</span><span class="o">&lt;</span><span class="nx">Row</span><span class="o">&gt;</span><span class="p">({</span>
+  <span class="na">write</span><span class="p">:</span> <span class="k">async </span><span class="p">(</span><span class="nx">row</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="p">{</span>
+    <span class="nx">batch</span><span class="p">.</span><span class="nf">push</span><span class="p">(</span><span class="nx">row</span><span class="p">)</span>
+    <span class="k">if </span><span class="p">(</span><span class="nx">batch</span><span class="p">.</span><span class="nx">length</span> <span class="o">&gt;=</span> <span class="mi">100</span><span class="p">)</span> <span class="p">{</span>
+      <span class="k">await</span> <span class="nx">db</span><span class="p">.</span><span class="nf">insertMany</span><span class="p">(</span><span class="nx">batch</span><span class="p">)</span>
+      <span class="nx">batch</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="p">}</span>
+  <span class="p">},</span>
+  <span class="na">close</span><span class="p">:</span> <span class="k">async </span><span class="p">()</span> <span class="o">=&gt;</span> <span class="p">{</span>
+    <span class="k">if </span><span class="p">(</span><span class="nx">batch</span><span class="p">.</span><span class="nx">length</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span> <span class="k">await</span> <span class="nx">db</span><span class="p">.</span><span class="nf">insertMany</span><span class="p">(</span><span class="nx">batch</span><span class="p">)</span>
+  <span class="p">},</span>
+  <span class="na">abort</span><span class="p">:</span> <span class="p">()</span> <span class="o">=&gt;</span> <span class="p">{</span>
+    <span class="nx">batch</span> <span class="o">=</span> <span class="p">[]</span>
+  <span class="p">},</span>
+  <span class="na">highWaterMark</span><span class="p">:</span> <span class="mi">100</span><span class="p">,</span>
+<span class="p">})</span>
 </code></pre></div></div>
 
 <hr />

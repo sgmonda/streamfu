@@ -64,6 +64,14 @@
         
       
         
+        <a href="/streamfu/recipes" >Recipes</a>
+        
+      
+        
+        <a href="/streamfu/playground" >Playground</a>
+        
+      
+        
         <a href="/streamfu/principles" >Principles</a>
         
       
@@ -404,6 +412,117 @@
 <span class="kd">const</span> <span class="nx">idx</span> <span class="o">=</span> <span class="k">await</span> <span class="nf">indexOf</span><span class="p">(</span><span class="nf">createReadable</span><span class="p">([</span><span class="dl">"</span><span class="s2">a</span><span class="dl">"</span><span class="p">,</span> <span class="dl">"</span><span class="s2">b</span><span class="dl">"</span><span class="p">,</span> <span class="dl">"</span><span class="s2">c</span><span class="dl">"</span><span class="p">,</span> <span class="dl">"</span><span class="s2">d</span><span class="dl">"</span><span class="p">]),</span> <span class="dl">"</span><span class="s2">c</span><span class="dl">"</span><span class="p">)</span>
 <span class="c1">// 2</span>
 </code></pre></div></div>
+
+<hr />
+
+<h2 id="join">join</h2>
+
+<p>Joins all elements of a stream into a string, separated by the specified separator. Defaults to <code class="language-plaintext highlighter-rouge">","</code>.</p>
+
+<div class="language-typescript highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">function</span> <span class="nf">join</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">(</span><span class="nx">readable</span><span class="p">:</span> <span class="nx">ReadableStream</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">,</span> <span class="nx">separator</span><span class="p">?:</span> <span class="kr">string</span><span class="p">):</span> <span class="nb">Promise</span><span class="o">&lt;</span><span class="kr">string</span><span class="o">&gt;</span>
+</code></pre></div></div>
+
+<table>
+  <thead>
+    <tr>
+      <th>Parameter</th>
+      <th>Type</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">readable</code></td>
+      <td><code class="language-plaintext highlighter-rouge">ReadableStream&lt;T&gt;</code></td>
+      <td>The stream to join</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">separator</code></td>
+      <td><code class="language-plaintext highlighter-rouge">string</code></td>
+      <td>Separator between elements (default: <code class="language-plaintext highlighter-rouge">","</code>)</td>
+    </tr>
+  </tbody>
+</table>
+
+<p><strong>Returns:</strong> <code class="language-plaintext highlighter-rouge">Promise&lt;string&gt;</code></p>
+
+<div class="language-typescript highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">import</span> <span class="p">{</span> <span class="nx">createReadable</span><span class="p">,</span> <span class="nx">join</span> <span class="p">}</span> <span class="k">from</span> <span class="dl">"</span><span class="s2">@sgmonda/streamfu</span><span class="dl">"</span>
+
+<span class="kd">const</span> <span class="nx">csv</span> <span class="o">=</span> <span class="k">await</span> <span class="nf">join</span><span class="p">(</span><span class="nf">createReadable</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]),</span> <span class="dl">"</span><span class="s2">,</span><span class="dl">"</span><span class="p">)</span>
+<span class="c1">// "1,2,3"</span>
+
+<span class="kd">const</span> <span class="nx">sentence</span> <span class="o">=</span> <span class="k">await</span> <span class="nf">join</span><span class="p">(</span><span class="nf">createReadable</span><span class="p">([</span><span class="dl">"</span><span class="s2">hello</span><span class="dl">"</span><span class="p">,</span> <span class="dl">"</span><span class="s2">world</span><span class="dl">"</span><span class="p">]),</span> <span class="dl">"</span><span class="s2"> </span><span class="dl">"</span><span class="p">)</span>
+<span class="c1">// "hello world"</span>
+</code></pre></div></div>
+
+<hr />
+
+<h2 id="pipeto">pipeTo</h2>
+
+<p>Drains a stream into a <code class="language-plaintext highlighter-rouge">WritableStream</code>, optionally composing intermediate transforms first. Variadic streamfu equivalent of <code class="language-plaintext highlighter-rouge">ReadableStream.prototype.pipeTo</code>.</p>
+
+<div class="language-typescript highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">function</span> <span class="nf">pipeTo</span><span class="o">&lt;</span><span class="nx">A</span><span class="o">&gt;</span><span class="p">(</span><span class="nx">readable</span><span class="p">:</span> <span class="nx">ReadableStream</span><span class="o">&lt;</span><span class="nx">A</span><span class="o">&gt;</span><span class="p">,</span> <span class="nx">writable</span><span class="p">:</span> <span class="nx">WritableStream</span><span class="o">&lt;</span><span class="nx">A</span><span class="o">&gt;</span><span class="p">):</span> <span class="nb">Promise</span><span class="o">&lt;</span><span class="k">void</span><span class="o">&gt;</span>
+<span class="kd">function</span> <span class="nf">pipeTo</span><span class="o">&lt;</span><span class="nx">A</span><span class="p">,</span> <span class="nx">B</span><span class="o">&gt;</span><span class="p">(</span>
+  <span class="nx">readable</span><span class="p">:</span> <span class="nx">ReadableStream</span><span class="o">&lt;</span><span class="nx">A</span><span class="o">&gt;</span><span class="p">,</span>
+  <span class="nx">fn1</span><span class="p">:</span> <span class="nx">StreamPipeFn</span><span class="o">&lt;</span><span class="nx">A</span><span class="p">,</span> <span class="nx">B</span><span class="o">&gt;</span><span class="p">,</span>
+  <span class="nx">writable</span><span class="p">:</span> <span class="nx">WritableStream</span><span class="o">&lt;</span><span class="nx">B</span><span class="o">&gt;</span><span class="p">,</span>
+<span class="p">):</span> <span class="nb">Promise</span><span class="o">&lt;</span><span class="k">void</span><span class="o">&gt;</span>
+<span class="c1">// ... 9 explicit overloads with cross-validation between the final transform and the writable</span>
+</code></pre></div></div>
+
+<p>Beyond 9 intermediate transforms the call still works at runtime, but TypeScript can no longer cross-validate the writable against the chain in one step. Workaround: build the chain with <code class="language-plaintext highlighter-rouge">pipe()</code> (whose recursive overload preserves inference at any depth) and then call <code class="language-plaintext highlighter-rouge">pipeTo</code> with 0 transforms:</p>
+
+<div class="language-typescript highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">const</span> <span class="nx">piped</span> <span class="o">=</span> <span class="nf">pipe</span><span class="p">(</span><span class="nx">source</span><span class="p">,</span> <span class="p">...</span><span class="nx">fifteen</span> <span class="nx">transforms</span><span class="p">)</span>   <span class="c1">// inferred end type</span>
+<span class="k">await</span> <span class="nf">pipeTo</span><span class="p">(</span><span class="nx">piped</span><span class="p">,</span> <span class="nx">sink</span><span class="p">)</span>                            <span class="c1">// sink validated against `piped`</span>
+</code></pre></div></div>
+
+<table>
+  <thead>
+    <tr>
+      <th>Parameter</th>
+      <th>Type</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">readable</code></td>
+      <td><code class="language-plaintext highlighter-rouge">ReadableStream&lt;A&gt;</code></td>
+      <td>The source stream</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">fn1</code> … <code class="language-plaintext highlighter-rouge">fnN</code></td>
+      <td><code class="language-plaintext highlighter-rouge">StreamPipeFn&lt;…&gt;</code> (0–9, optional)</td>
+      <td>Intermediate transforms (same as <code class="language-plaintext highlighter-rouge">pipe()</code>)</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">writable</code></td>
+      <td><code class="language-plaintext highlighter-rouge">WritableStream&lt;…&gt;</code></td>
+      <td>The sink that receives the final chunks</td>
+    </tr>
+  </tbody>
+</table>
+
+<p><strong>Returns:</strong> <code class="language-plaintext highlighter-rouge">Promise&lt;void&gt;</code> — resolves when the source has been fully drained into the sink. Rejects if the source, any transform, or the sink errors. When the sink fails, the source is cancelled upstream so no unbounded buffering occurs.</p>
+
+<div class="language-typescript highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">import</span> <span class="p">{</span> <span class="nx">createReadable</span><span class="p">,</span> <span class="nx">createWritable</span><span class="p">,</span> <span class="nx">filter</span><span class="p">,</span> <span class="nx">map</span><span class="p">,</span> <span class="nx">pipeTo</span> <span class="p">}</span> <span class="k">from</span> <span class="dl">"</span><span class="s2">@sgmonda/streamfu</span><span class="dl">"</span>
+
+<span class="k">await</span> <span class="nf">pipeTo</span><span class="p">(</span>
+  <span class="nf">createReadable</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">6</span><span class="p">]),</span>
+  <span class="p">(</span><span class="nx">r</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="nf">filter</span><span class="p">(</span><span class="nx">r</span><span class="p">,</span> <span class="p">(</span><span class="nx">n</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="nx">n</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">===</span> <span class="mi">0</span><span class="p">),</span>
+  <span class="p">(</span><span class="nx">r</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="nf">map</span><span class="p">(</span><span class="nx">r</span><span class="p">,</span> <span class="p">(</span><span class="nx">n</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="nx">n</span> <span class="o">*</span> <span class="mi">10</span><span class="p">),</span>
+  <span class="nx">createWritable</span><span class="o">&lt;</span><span class="kr">number</span><span class="o">&gt;</span><span class="p">((</span><span class="nx">n</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="nx">console</span><span class="p">.</span><span class="nf">log</span><span class="p">(</span><span class="nx">n</span><span class="p">)),</span>
+<span class="p">)</span>
+<span class="c1">// Logs: 20, 40, 60</span>
+</code></pre></div></div>
+
+<p><strong><code class="language-plaintext highlighter-rouge">pipe</code> vs <code class="language-plaintext highlighter-rouge">pipeTo</code>:</strong></p>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>pipe    → composition; returns ReadableStream&lt;…&gt;.
+pipeTo  → terminal; returns Promise&lt;void&gt;.
+</code></pre></div></div>
+
+<p>Use <code class="language-plaintext highlighter-rouge">pipe</code> when the result still needs to be consumed, branched, or merged. Use <code class="language-plaintext highlighter-rouge">pipeTo</code> to run the pipeline to completion into a sink.</p>
 
       </article>
       <div class="edit-link">

@@ -64,6 +64,14 @@
         
       
         
+        <a href="/streamfu/recipes" >Recipes</a>
+        
+      
+        
+        <a href="/streamfu/playground" >Playground</a>
+        
+      
+        
         <a href="/streamfu/principles" >Principles</a>
         
       
@@ -91,11 +99,12 @@
 
 <h2 id="map">map</h2>
 
-<p>Applies one or more transform functions to each chunk. Supports chaining up to 9 transforms with full type inference.</p>
+<p>Applies one or more transform functions to each chunk. Type inference works for any chain depth — the first 9 transforms use explicit overloads (so errors point at the exact mismatched position); beyond 9, a recursive variadic overload preserves the inferred output type without a hard limit.</p>
 
 <div class="language-typescript highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">function</span> <span class="nf">map</span><span class="o">&lt;</span><span class="nx">A</span><span class="p">,</span> <span class="nx">B</span><span class="o">&gt;</span><span class="p">(</span><span class="nx">readable</span><span class="p">:</span> <span class="nx">ReadableStream</span><span class="o">&lt;</span><span class="nx">A</span><span class="o">&gt;</span><span class="p">,</span> <span class="nx">fn</span><span class="p">:</span> <span class="p">(</span><span class="nx">chunk</span><span class="p">:</span> <span class="nx">A</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="nx">B</span> <span class="o">|</span> <span class="nb">Promise</span><span class="o">&lt;</span><span class="nx">B</span><span class="o">&gt;</span><span class="p">):</span> <span class="nx">ReadableStream</span><span class="o">&lt;</span><span class="nx">B</span><span class="o">&gt;</span>
 <span class="kd">function</span> <span class="nf">map</span><span class="o">&lt;</span><span class="nx">A</span><span class="p">,</span> <span class="nx">B</span><span class="p">,</span> <span class="nx">C</span><span class="o">&gt;</span><span class="p">(</span><span class="nx">readable</span><span class="p">:</span> <span class="nx">ReadableStream</span><span class="o">&lt;</span><span class="nx">A</span><span class="o">&gt;</span><span class="p">,</span> <span class="nx">fn1</span><span class="p">:</span> <span class="p">(</span><span class="nx">chunk</span><span class="p">:</span> <span class="nx">A</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="nx">B</span><span class="p">,</span> <span class="nx">fn2</span><span class="p">:</span> <span class="p">(</span><span class="nx">chunk</span><span class="p">:</span> <span class="nx">B</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="nx">C</span><span class="p">):</span> <span class="nx">ReadableStream</span><span class="o">&lt;</span><span class="nx">C</span><span class="o">&gt;</span>
-<span class="c1">// ... up to 9 chained transforms</span>
+<span class="c1">// ... 9 explicit overloads</span>
+<span class="c1">// then a recursive variadic overload for 10+ transforms</span>
 </code></pre></div></div>
 
 <table>
@@ -408,7 +417,7 @@
 
 <p>Combines multiple streams into a stream of tuples. The shortest stream determines the output length.</p>
 
-<div class="language-typescript highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">function</span> <span class="nf">zip</span><span class="o">&lt;</span><span class="nx">T</span> <span class="kd">extends</span> <span class="k">readonly</span> <span class="nx">ReadableStream</span><span class="o">&lt;</span><span class="nx">unknown</span><span class="o">&gt;</span><span class="p">[]</span><span class="o">&gt;</span><span class="p">(...</span><span class="nx">readables</span><span class="p">:</span> <span class="nx">T</span><span class="p">):</span> <span class="nx">ReadableStream</span><span class="o">&lt;</span><span class="nx">ITuple</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;&gt;</span>
+<div class="language-typescript highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">function</span> <span class="nf">zip</span><span class="o">&lt;</span><span class="nx">T</span> <span class="kd">extends</span> <span class="k">readonly</span> <span class="nx">ReadableStream</span><span class="o">&lt;</span><span class="nx">unknown</span><span class="o">&gt;</span><span class="p">[]</span><span class="o">&gt;</span><span class="p">(...</span><span class="nx">readables</span><span class="p">:</span> <span class="nx">T</span><span class="p">):</span> <span class="nx">ReadableStream</span><span class="o">&lt;</span><span class="nx">StreamTuple</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;&gt;</span>
 </code></pre></div></div>
 
 <table>
@@ -442,11 +451,12 @@
 
 <h2 id="pipe">pipe</h2>
 
-<p>Chains multiple stream operations with full type inference (up to 9 transforms).</p>
+<p>Chains multiple stream operations with full type inference at any depth. The first 9 transforms match explicit overloads (so type errors point at the exact mismatched position); 10+ transforms fall through to a recursive variadic overload that preserves the inferred end-of-chain type.</p>
 
 <div class="language-typescript highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">function</span> <span class="nf">pipe</span><span class="o">&lt;</span><span class="nx">A</span><span class="p">,</span> <span class="nx">B</span><span class="o">&gt;</span><span class="p">(</span><span class="nx">readable</span><span class="p">:</span> <span class="nx">ReadableStream</span><span class="o">&lt;</span><span class="nx">A</span><span class="o">&gt;</span><span class="p">,</span> <span class="nx">fn1</span><span class="p">:</span> <span class="p">(</span><span class="nx">r</span><span class="p">:</span> <span class="nx">ReadableStream</span><span class="o">&lt;</span><span class="nx">A</span><span class="o">&gt;</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="nx">ReadableStream</span><span class="o">&lt;</span><span class="nx">B</span><span class="o">&gt;</span><span class="p">):</span> <span class="nx">ReadableStream</span><span class="o">&lt;</span><span class="nx">B</span><span class="o">&gt;</span>
 <span class="kd">function</span> <span class="nf">pipe</span><span class="o">&lt;</span><span class="nx">A</span><span class="p">,</span> <span class="nx">B</span><span class="p">,</span> <span class="nx">C</span><span class="o">&gt;</span><span class="p">(</span><span class="nx">readable</span><span class="p">:</span> <span class="nx">ReadableStream</span><span class="o">&lt;</span><span class="nx">A</span><span class="o">&gt;</span><span class="p">,</span> <span class="nx">fn1</span><span class="p">:</span> <span class="p">...,</span> <span class="nx">fn2</span><span class="p">:</span> <span class="p">...):</span> <span class="nx">ReadableStream</span><span class="o">&lt;</span><span class="nx">C</span><span class="o">&gt;</span>
-<span class="c1">// ... up to 9 chained functions</span>
+<span class="c1">// ... 9 explicit overloads</span>
+<span class="c1">// then a recursive variadic overload for 10+ functions</span>
 </code></pre></div></div>
 
 <table>
