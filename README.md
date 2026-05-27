@@ -47,6 +47,19 @@ No per-runtime imports, no polyfills, no `node:stream` lock-in. If your code rea
 
 ---
 
+## When NOT to use streamfu
+
+streamfu is a focused tool, not a default. Reach for something else when:
+
+- **Your data already fits in memory.** If you can hold the whole dataset in an array, `Array.prototype` (`.map`, `.filter`, `.reduce`) is simpler, faster, and needs no dependency. Streams earn their keep with data that is large, infinite, or arrives over time — not with a 1,000-row array you already have in hand.
+- **You're orchestrating events, not data.** UI state, multicast to many subscribers, hot/cold semantics, schedulers, `combineLatest` / `withLatestFrom` — that's reactive programming. Use **RxJS**; streamfu deliberately has none of it (see [What streamfu is — and isn't](#what-streamfu-is--and-isnt)).
+- **You target Node only and already lean on `node:stream`.** If your code will never leave Node and you're comfortable with `stream.pipeline`, `Readable.from`, and object-mode streams, the native module is one less dependency. streamfu's edge is the _same_ code across runtimes — if you don't need that, you may not need streamfu.
+- **It's a single trivial transform.** A one-off `await response.text()` then `JSON.parse`, or a lone `.map`, doesn't need a pipeline. streamfu shines when you're _composing_ several steps over a flowing source.
+
+If none of these fit — you're composing transformations over large, streaming, or cross-runtime data — streamfu is built for exactly that.
+
+---
+
 ## Stability
 
 streamfu is in `0.x` and follows **stricter-than-SemVer** rules:
