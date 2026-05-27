@@ -79,6 +79,66 @@ Deno.test("concat() error propagation", async ({ step }) => {
   })
 })
 
+Deno.test("concat() lazy sources", async ({ step }) => {
+  await step("accepts a factory returning a stream", async () => {
+    const result = await list(concat(createReadable([1, 2]), () => createReadable([3, 4])))
+    assertEquals(result, [1, 2, 3, 4])
+  })
+
+  await step("accepts a factory returning a Promise<ReadableStream>", async () => {
+    const result = await list(
+      concat(createReadable([1]), () => Promise.resolve(createReadable([2, 3]))),
+    )
+    assertEquals(result, [1, 2, 3])
+  })
+
+  await step("accepts a direct Promise<ReadableStream>", async () => {
+    const result = await list(concat(Promise.resolve(createReadable([1, 2])), createReadable([3])))
+    assertEquals(result, [1, 2, 3])
+  })
+
+  await step("mixes streams, promises and factories in one call", async () => {
+    const result = await list(
+      concat(createReadable([1]), Promise.resolve(createReadable([2])), () => createReadable([3])),
+    )
+    assertEquals(result, [1, 2, 3])
+  })
+
+  await step("a factory is not invoked until the previous source is drained", async () => {
+    const calls: number[] = []
+    const factory = (n: number) => () => {
+      calls.push(n)
+      return createReadable([n])
+    }
+    const stream = concat(createReadable([0]), factory(1), factory(2))
+    const reader = stream.getReader()
+    // Reading the first chunk (from the eager stream) must not have triggered
+    // either factory yet.
+    await reader.read()
+    assertEquals(calls, [])
+    // Draining fully invokes them in order.
+    while (!(await reader.read()).done) { /* drain */ }
+    assertEquals(calls, [1, 2])
+  })
+
+  await step("factories for sources past an early stop are never invoked", async () => {
+    const calls: number[] = []
+    const factory = (n: number) => () => {
+      calls.push(n)
+      return createReadable([n, n, n])
+    }
+    // take(2) is satisfied by the first source; later factories never run.
+    const result = await list(slice(concat(createReadable([0, 1]), factory(2), factory(3)), 0, 2))
+    assertEquals(result, [0, 1])
+    assertEquals(calls, [])
+  })
+
+  await step("a rejected factory propagates as a stream error", async () => {
+    const failing = () => Promise.reject(new Error("page fetch failed"))
+    await assertRejects(() => list(concat(createReadable([1]), failing)), Error, "page fetch failed")
+  })
+})
+
 Deno.test("concat()", async ({ step }) => {
   for (const testCase of TEST_CASES) await runTest(testCase)
 
