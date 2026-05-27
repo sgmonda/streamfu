@@ -1,0 +1,206 @@
+---
+layout: default
+title: Playground
+---
+
+<h1>Playground</h1>
+
+<p>
+  Edit the pipeline and hit <strong>Run</strong> — it executes in <em>your browser</em>, on the real
+  published <a href="https://jsr.io/@sgmonda/streamfu">@sgmonda/streamfu</a> build loaded from
+  <a href="https://esm.sh/@sgmonda/streamfu">esm.sh</a>. No install, no account. streamfu is built on the
+  Web Streams API, which ships natively in every modern browser, so the same code runs here, on a server,
+  and on the edge.
+</p>
+
+<div class="pg">
+  <div class="pg-editor">
+    <div class="pg-bar"><span>editor</span><button id="pg-run" class="pg-run">▶ Run</button></div>
+    <textarea id="pg-code" spellcheck="false" aria-label="Code editor">
+import { filter, list, map, pipe, range } from "@sgmonda/streamfu"
+
+// Even numbers in [0, 10], doubled — collected into an array.
+const result = await list(
+  pipe(
+    range(0, 10),
+    filter((n) => n % 2 === 0),
+    map((n) => n * 2),
+  ),
+)
+
+console.log(result) // [ 0, 4, 8, 12, 16, 20 ]
+</textarea>
+  </div>
+  <div class="pg-output-wrap">
+    <div class="pg-bar"><span>output</span></div>
+    <pre id="pg-output" class="pg-output">Loading streamfu…</pre>
+  </div>
+</div>
+
+<p class="pg-note">
+  Browser-safe operators only: anything built on Web Streams works (<code>range</code>, <code>map</code>,
+  <code>filter</code>, <code>pipe</code>, <code>scan</code>, <code>list</code>, …). Node-only paths
+  (<code>node:stream</code>, file system) don't run here — see the <a href="{{ '/recipes' | relative_url }}">recipes</a>
+  for those.
+</p>
+
+<style>
+  .pg {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+  @media (max-width: 768px) {
+    .pg { grid-template-columns: 1fr; }
+  }
+  .pg-editor, .pg-output-wrap {
+    border: 1px solid var(--color-border-bright);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--color-bg-code);
+    display: flex;
+    flex-direction: column;
+  }
+  .pg-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.4rem 0.75rem;
+    background: var(--color-bg-secondary);
+    border-bottom: 1px solid var(--color-border);
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .pg-run {
+    font: inherit;
+    font-size: 0.8rem;
+    text-transform: none;
+    letter-spacing: 0;
+    cursor: pointer;
+    border: 1px solid var(--color-green);
+    color: var(--color-green);
+    background: var(--color-green-dim);
+    border-radius: 6px;
+    padding: 0.2rem 0.8rem;
+    transition: background 0.15s ease;
+  }
+  .pg-run:hover { background: var(--color-green); color: var(--color-bg); }
+  .pg-run:disabled { opacity: 0.5; cursor: progress; }
+  #pg-code {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.85rem;
+    line-height: 1.55;
+    color: var(--color-text);
+    background: var(--color-bg-code);
+    border: 0;
+    outline: 0;
+    resize: vertical;
+    padding: 1rem;
+    min-height: 320px;
+    width: 100%;
+    box-sizing: border-box;
+    tab-size: 2;
+  }
+  .pg-output {
+    margin: 0;
+    padding: 1rem;
+    min-height: 320px;
+    font-size: 0.85rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: var(--color-text);
+    overflow: auto;
+  }
+  .pg-output .pg-err { color: #f85149; }
+  .pg-note { color: var(--color-text-secondary); font-size: 0.9rem; }
+</style>
+
+<link rel="preconnect" href="https://esm.sh" />
+
+<script type="module">
+  const ESM_URL = "https://esm.sh/@sgmonda/streamfu"
+
+  // `ReadableStream.from()` is implemented in Deno/Node/Bun but not yet in any
+  // browser, so `createReadable`/`range` need it polyfilled to run here.
+  if (typeof ReadableStream.from !== "function") {
+    ReadableStream.from = (iterable) =>
+      new ReadableStream({
+        async start(controller) {
+          for await (const chunk of iterable) controller.enqueue(chunk)
+          controller.close()
+        },
+      })
+  }
+
+  const output = document.getElementById("pg-output")
+  const runBtn = document.getElementById("pg-run")
+  const codeEl = document.getElementById("pg-code")
+
+  const print = (text, isError) => {
+    const line = document.createElement("span")
+    if (isError) line.className = "pg-err"
+    line.textContent = text + "\n"
+    output.appendChild(line)
+  }
+
+  const format = (value) => {
+    if (typeof value === "string") return value
+    try {
+      return JSON.stringify(value, null, 2)
+    } catch {
+      return String(value)
+    }
+  }
+
+  let mod = null
+  try {
+    mod = await import(ESM_URL)
+    output.textContent = "Ready. Hit ▶ Run.\n"
+  } catch (err) {
+    output.textContent = ""
+    print("Could not load streamfu from esm.sh: " + (err && err.message ? err.message : err), true)
+    print("Install locally instead: npm install @sgmonda/streamfu", true)
+    runBtn.disabled = true
+  }
+
+  // Only runtime exports that are valid identifiers can be injected as parameters.
+  const exportNames = mod ? Object.keys(mod).filter((n) => /^[A-Za-z_$][\w$]*$/.test(n) && n !== "default") : []
+
+  const run = async () => {
+    output.textContent = ""
+    runBtn.disabled = true
+    const captured = {
+      log: (...args) => print(args.map(format).join(" "), false),
+      error: (...args) => print(args.map(format).join(" "), true),
+      warn: (...args) => print(args.map(format).join(" "), false),
+      info: (...args) => print(args.map(format).join(" "), false),
+    }
+    // Strip import lines — streamfu's exports are injected into scope below.
+    const body = codeEl.value.replace(/^\s*import\s[^\n]*$/gm, "")
+    try {
+      const fn = new Function(
+        ...exportNames,
+        "console",
+        "return (async () => {\n" + body + "\n})()",
+      )
+      await fn(...exportNames.map((n) => mod[n]), captured)
+      if (!output.textContent.trim()) print("(no output — call console.log to print)", false)
+    } catch (err) {
+      print(err && err.stack ? err.stack : String(err), true)
+    } finally {
+      runBtn.disabled = false
+    }
+  }
+
+  runBtn.addEventListener("click", run)
+  codeEl.addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+      e.preventDefault()
+      run()
+    }
+  })
+</script>
