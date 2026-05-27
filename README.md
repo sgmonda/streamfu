@@ -1119,7 +1119,8 @@ These return a **new stream** — the original is not consumed.
 | `splice(stream, start, count, ...items)` | Remove/insert chunks at a position                                      |
 | `concat(...streams)`                     | Concatenate multiple streams sequentially                               |
 | `merge(...streams)`                      | Interleave multiple streams as chunks arrive                            |
-| `zip(...streams)`                        | Combine streams into a stream of tuples                                 |
+| `zip(...streams)`                        | Combine streams into tuples; stops at the shortest stream               |
+| `zipLongest(...streams, opts?)`          | Like `zip` but runs to the longest; pads exhausted streams              |
 | `lines(stream)`                          | Split a text or byte stream into lines (UTF-8)                          |
 | `csvLines(stream)`                       | Like `lines()`, but preserves `\n` inside quoted CSV fields             |
 | `csv(stream, opts?)`                     | Parse CSV (RFC 4180) into objects or arrays with header opts            |
@@ -1408,6 +1409,16 @@ readerB.releaseLock()
 import { list, map, zip } from "@sgmonda/streamfu"
 
 const leaderboard = await list(map(zip(namesStream, scoresStream), ([name, score]) => `${name}: ${score}`))
+```
+
+`zip` stops as soon as **any** input is exhausted — the shortest stream sets the output length. Need to run to the **longest** instead, padding the streams that finish early? Use `zipLongest`:
+
+```typescript
+import { list, zipLongest } from "@sgmonda/streamfu"
+
+// names: ["Ada", "Lin"], scores: [90, 80, 70]
+await list(zipLongest(names, scores)) // [["Ada", 90], ["Lin", 80], [undefined, 70]]
+await list(zipLongest(names, scores, { fillValue: "?" })) // [["Ada", 90], ["Lin", 80], ["?", 70]]
 ```
 
 </details>
