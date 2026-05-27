@@ -70,19 +70,20 @@
     "exclude": ["benchmarks/", "examples/"]
   },
   "tasks": {
-    "check": "deno check src/**/*.ts *.ts examples/recipes/*.ts examples/playground/*.ts",
+    "check": "deno check src/**/*.ts *.ts examples/recipes/*.ts examples/playground/*.ts examples/web/*.ts",
     "lint": "deno fmt && deno lint src/**/*.ts *.ts",
     "bench": "deno bench --allow-all benchmarks/ndjson-ingest.bench.ts",
     "bench:memory": "deno run --allow-all benchmarks/memory.ts",
     "test": {
-      "command": "rm -Rf coverage && deno test --allow-all --coverage --ignore=examples/bun,examples/cloudflare-workers && deno task test:examples && deno coverage --exclude=src/system --exclude=examples",
+      "command": "rm -Rf coverage && deno test --allow-all --coverage --ignore=examples/bun,examples/cloudflare-workers,examples/web && deno task test:examples && deno coverage --exclude=src/system --exclude=examples",
       "dependencies": ["check", "lint"]
     },
-    "test:examples": "deno task test:examples:deno && deno task test:examples:node && deno task test:examples:bun && deno task test:examples:cloudflare-workers",
+    "test:examples": "deno task test:examples:deno && deno task test:examples:node && deno task test:examples:bun && deno task test:examples:cloudflare-workers && deno task test:examples:web",
     "test:examples:node": "cd ./examples/node && npm test && npx -y yarn test && npx -y pnpm test",
     "test:examples:deno": "cd ./examples/deno && deno test --allow-all",
     "test:examples:bun": "cd ./examples/bun && bun test",
     "test:examples:cloudflare-workers": "cd ./examples/cloudflare-workers && npm test",
+    "test:examples:web": "cd ./examples/web && deno test --allow-all",
     "site": "cd docs && bundle exec jekyll serve --livereload"
   },
   "fmt": {
