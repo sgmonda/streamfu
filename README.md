@@ -11,10 +11,11 @@
 [![npm version](https://img.shields.io/npm/v/@sgmonda/streamfu?logo=npm)](https://www.npmjs.com/package/@sgmonda/streamfu)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![100% Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)]()
+[![Try it live](https://img.shields.io/badge/▶%20Try%20it-live-3fb950)](http://sgmonda.com/streamfu/playground)
 
 One streaming paradigm for Node, Deno, Bun, Cloudflare Workers and the browser — built on Web Streams.
 
-[Website](http://sgmonda.com/streamfu/) · [Getting Started](#getting-started) · [API](#api-reference) · [Why streamfu?](#why-streamfu) · [Contributing](#contributing)
+[Website](http://sgmonda.com/streamfu/) · [Playground](http://sgmonda.com/streamfu/playground) · [Getting Started](#getting-started) · [API](#api-reference) · [Why streamfu?](#why-streamfu) · [Contributing](#contributing)
 
 </div>
 
