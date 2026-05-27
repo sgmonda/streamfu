@@ -1117,7 +1117,7 @@ These return a **new stream** — the original is not consumed.
 | `take(stream, n)`                        | Keep the first `n` chunks (alias of `slice(s, 0, n)`)                   |
 | `drop(stream, n)`                        | Skip the first `n` chunks (alias of `slice(s, n)`)                      |
 | `splice(stream, start, count, ...items)` | Remove/insert chunks at a position                                      |
-| `concat(...streams)`                     | Concatenate multiple streams sequentially                               |
+| `concat(...sources)`                     | Concatenate streams in order; sources may be lazy factories/promises    |
 | `merge(...streams)`                      | Interleave multiple streams as chunks arrive                            |
 | `zip(...streams)`                        | Combine streams into tuples; stops at the shortest stream               |
 | `zipLongest(...streams, opts?)`          | Like `zip` but runs to the longest; pads exhausted streams              |
@@ -1381,6 +1381,15 @@ import { concat, list, slice } from "@sgmonda/streamfu"
 
 const first50 = await list(slice(concat(page1Stream, page2Stream, page3Stream), 0, 50))
 ```
+
+Each `concat` source can also be a **factory** `() => ReadableStream | Promise<ReadableStream>`. The factory runs only when the previous source is drained — so a page is fetched lazily, and pages past an early stop (here `slice(0, 50)`) are never requested at all:
+
+```typescript
+const first50 = await list(slice(concat(() => fetchPage(0), () => fetchPage(1), () => fetchPage(2)), 0, 50))
+// fetchPage(2) never runs if the first two pages already cover 50 rows
+```
+
+A plain `Promise<ReadableStream>` is accepted too, but it's created eagerly — only factories defer the work.
 
 </details>
 
