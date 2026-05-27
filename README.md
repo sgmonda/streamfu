@@ -804,6 +804,18 @@ inspect(stream, { formatter: (chunk, i) => `${i}: ${chunk.id}` })
 
 > The output **format is `@experimental`** — it may change before v1.0. The behavior (passthrough, chunks untouched) is stable. See [`STABILITY.md`](./STABILITY.md).
 
+#### Reading stack traces
+
+When a callback throws inside an operator, streamfu propagates the error with the stack intact — it does not wrap or swallow it. Two frames matter:
+
+```
+Error: Cannot read properties of undefined (reading 'name')
+    at /my-app/index.ts:4:30      ← your callback, exactly where it threw
+    at Object.transform (…/streamfu/src/map.ts:282)  ← the operator that ran it
+```
+
+Your callback keeps its own frame (file and line), and the streamfu frame points to the operator's source file (`src/map.ts` for `map`, `src/filter.ts` for `filter`, …), so you can tell which operator was running. The deeper `TransformStreamDefaultController` frames belong to the runtime's Streams implementation, not to streamfu.
+
 ---
 
 ### Branching and memory: `branch` (v0.9.0+)
