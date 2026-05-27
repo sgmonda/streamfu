@@ -78,6 +78,32 @@ The honest question isn't "streamfu vs writing readers by hand" — it's "why no
 
 ---
 
+## Performance
+
+Honesty first: **streamfu is not the throughput winner, and it won't pretend to be.** The trade it makes — composability and bounded memory for a constant per-stage cost — is worth seeing in numbers.
+
+A synthetic NDJSON ingest pipeline (parse → filter ~50% → map → sink). _Apple M4 Max · Deno 2.7.12 · 2026-05-27 — indicative, reproduce with `deno task bench`._
+
+**Throughput** — 200k rows, 16.23 MB in memory:
+
+| Contender           | Throughput | vs streamfu |
+| ------------------- | ---------- | ----------- |
+| raw Web Streams     | ~297 MB/s  | 6.3× faster |
+| streaming-iterables | ~134 MB/s  | 2.8× faster |
+| streamfu            | ~47 MB/s   | 1×          |
+
+**Peak memory** — 2,000,000 rows:
+
+| Variant                     | Peak RSS | Shape      |
+| --------------------------- | -------- | ---------- |
+| raw Web Streams (streaming) | 141 MiB  | bounded    |
+| streamfu (streaming)        | 195 MiB  | bounded    |
+| load all into an array      | 595 MiB  | grows O(n) |
+
+Chaining `TransformStream` stages costs throughput, and an in-memory micro-ingest maximizes that overhead — with real I/O-bound work (a network `fetch()` body, a file or DB cursor) the per-stage cost is amortized against the wait. What you get back is **bounded memory** — like a hand-written reader, unlike materializing everything into an array, whose footprint grows with the dataset. Pick streamfu when the data is large, infinite, or arriving over time; if it fits in RAM and you just want speed, an array wins. Full methodology and how to reproduce: [`benchmarks/`](./benchmarks/).
+
+---
+
 ## Stability
 
 streamfu is in `0.x` and follows **stricter-than-SemVer** rules:
