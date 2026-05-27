@@ -11,6 +11,7 @@ title: streamfu — Functional Stream Utilities
     <a href="https://jsr.io/@sgmonda/streamfu"><img src="https://jsr.io/badges/@sgmonda/streamfu" alt="JSR Version"></a>
     <img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="MIT License">
     <img src="https://img.shields.io/badge/coverage-100%25-brightgreen" alt="100% Coverage">
+    <a href="https://bundlephobia.com/package/@sgmonda/streamfu"><img src="https://img.shields.io/bundlephobia/minzip/@sgmonda/streamfu?label=minzipped" alt="Bundle size"></a>
   </div>
   <p class="hero-description">Functional stream utilities for JavaScript & TypeScript.<br>Built on Web Streams. Works everywhere.</p>
   <div class="hero-terminal">

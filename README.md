@@ -11,6 +11,7 @@
 [![npm version](https://img.shields.io/npm/v/@sgmonda/streamfu?logo=npm)](https://www.npmjs.com/package/@sgmonda/streamfu)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![100% Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)]()
+[![Bundle size](https://img.shields.io/bundlephobia/minzip/@sgmonda/streamfu?label=minzipped)](https://bundlephobia.com/package/@sgmonda/streamfu)
 [![Try it live](https://img.shields.io/badge/▶%20Try%20it-live-3fb950)](http://sgmonda.com/streamfu/playground)
 
 One streaming paradigm for Node, Deno, Bun, Cloudflare Workers and the browser — built on Web Streams.
@@ -76,6 +77,8 @@ The honest question isn't "streamfu vs writing readers by hand" — it's "why no
 | Learning curve | Know `Array.prototype`? You're done        | Functional utils                                            | Steep — Observables, Subjects, schedulers |
 
 **Pick streamfu** when you're transforming flowing **data** (NDJSON, CSV, `fetch()` bodies, file or DB cursors) and want the same code to run everywhere on the platform's native stream type. **Pick streaming-iterables** if you'd rather model everything as async iterables than as Web Streams. **Pick RxJS** when your producers are **events** and you need multicast, hot/cold, or schedulers — see [When NOT to use streamfu](#when-not-to-use-streamfu).
+
+**Bundle size.** Zero dependencies; the full barrel import is ~2.8 KB minzipped. The package ships per-operator subpath exports (`@sgmonda/streamfu/map`, `.../filter`, …) and is marked side-effect-free, so importing a single operator pulls in only what that operator needs — a fraction of the whole. The [minzipped badge](https://bundlephobia.com/package/@sgmonda/streamfu) tracks the current figure.
 
 ---
 
