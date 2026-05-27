@@ -118,6 +118,32 @@ Pick streamfu when the data is large, infinite, or arriving over time; if it fit
 
 ---
 
+## Recipes
+
+Complete, copy-pasteable pipelines for real tasks — each mirrored by an executable, type-checked file under [`examples/recipes/`](./examples/recipes/). Full collection in [`RECIPES.md`](./RECIPES.md):
+
+- **[NDJSON ingest with bounded concurrency](./RECIPES.md#ndjson-ingest-with-bounded-concurrency)** — `fromResponse → ndjson → filter → mapAsync → pipeTo`
+- **[Streaming aggregation over a large CSV](./RECIPES.md#streaming-aggregation-over-a-large-csv)** — `csv → filter → map → scan → pipeTo`
+- **[Server-Sent Events (SSE) consumer](./RECIPES.md#server-sent-events-sse-consumer)** — `fromResponse → lines → filter → map`
+- **[WebSocket feed consumer](./RECIPES.md#websocket-feed-consumer)** — `fromEvents → map → filter → forEach`
+- **[Grep a remote log via fetch streaming](./RECIPES.md#grep-a-remote-log-via-fetch-streaming)** — `fromResponse → lines → filter → forEach`
+- **[S3/R2 download → transform → upload](./RECIPES.md#s3r2-download--transform--upload)** — `fromResponse → ndjson → filter → map`, Web APIs only
+
+The headline case — ingest an NDJSON endpoint, drop heartbeats, enrich with bounded concurrency, drain to a sink — is one pipeline:
+
+```typescript
+import { filter, fromResponse, mapAsync, ndjson, pipeTo } from "@sgmonda/streamfu"
+
+await pipeTo(
+  ndjson<RawEvent>(fromResponse(await fetch("/events.ndjson"))),
+  filter((event) => event.type !== "heartbeat"),
+  mapAsync(enrich, { concurrency: 10 }),
+  sink,
+)
+```
+
+---
+
 ## Stability
 
 streamfu is in `0.x` and follows **stricter-than-SemVer** rules:
