@@ -60,6 +60,24 @@ If none of these fit — you're composing transformations over large, streaming,
 
 ---
 
+## How streamfu compares
+
+The honest question isn't "streamfu vs writing readers by hand" — it's "why not the tool I already know?". Here's where each fits:
+
+| Criterion      | streamfu                                   | streaming-iterables                                         | RxJS                                      |
+| -------------- | ------------------------------------------ | ----------------------------------------------------------- | ----------------------------------------- |
+| Core primitive | **Web Streams** (`ReadableStream`)         | Async iterables                                             | `Observable`                              |
+| Paradigm       | Functional pipelines over data             | Functional utils over async iterables                       | Reactive event streams                    |
+| Best for       | Cross-runtime **data** pipelines           | Async-iterable pipelines                                    | **Event** orchestration, UI, multicast    |
+| Backpressure   | Native (the platform's stream model)       | Partial (Node-stream interop)                               | Manual (operators / schedulers)           |
+| Runtime model  | Same code on Node/Deno/Bun/Workers/browser | Any async-iterable runtime; stream interop is Node-oriented | All JS runtimes                           |
+| Dependencies   | Zero                                       | Zero                                                        | Zero, but a larger tree-shakeable core    |
+| Learning curve | Know `Array.prototype`? You're done        | Functional utils                                            | Steep — Observables, Subjects, schedulers |
+
+**Pick streamfu** when you're transforming flowing **data** (NDJSON, CSV, `fetch()` bodies, file or DB cursors) and want the same code to run everywhere on the platform's native stream type. **Pick streaming-iterables** if you'd rather model everything as async iterables than as Web Streams. **Pick RxJS** when your producers are **events** and you need multicast, hot/cold, or schedulers — see [When NOT to use streamfu](#when-not-to-use-streamfu).
+
+---
+
 ## Stability
 
 streamfu is in `0.x` and follows **stricter-than-SemVer** rules:
