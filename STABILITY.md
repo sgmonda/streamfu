@@ -38,9 +38,13 @@ The streamfu public API is everything exported from `mod.ts`. As of v0.9.0, ever
 | Errors          | Stable | `NdjsonParseError`, `CsvParseError`, `FromResponseError`                                                                                                                                                  |
 | Types           | Stable | `StreamTransformer<A, B>`, `StreamPipeFn<A, B>`, `StreamReducer<T, A>`, `StreamTuple<T>`, `CreateWritableOptions<T>`                                                                                      |
 
-**Experimental:** none in v0.9.0.
+**Experimental** (carries an `@experimental` JSDoc tag; outside the strict-patch promise):
 
-When a future release introduces an operator whose API needs more bake time before freezing, it will carry a `@experimental` JSDoc tag and appear under an "Experimental" row in this table. Experimental APIs may change signature or be removed in any minor — they're explicitly outside the strict-patch promise.
+| Operator                  | What's stable                           | What may change before v1.0                                          |
+| ------------------------- | --------------------------------------- | -------------------------------------------------------------------- |
+| `inspect(stream, label?)` | Passthrough behavior — chunks untouched | The log line **format** (`[label] #N @t.tms value`) and default sink |
+
+`inspect` is a debug-only operator: it logs each chunk and forwards it unchanged. Its signature and passthrough semantics are frozen, but the exact text it prints is not — pin behavior with a custom `formatter`/`logger` if you parse its output (you shouldn't). Experimental APIs may change signature or be removed in any minor; they're explicitly outside the strict-patch promise.
 
 ### Curried form for non-consuming operators
 

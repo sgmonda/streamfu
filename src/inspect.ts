@@ -45,6 +45,9 @@ export function inspect<T>(
  * program's data output on stdout. The timestamp is relative to the moment the
  * operator was created, which makes inter-chunk cadence easy to read.
  *
+ * @experimental The line format may change before v1.0; it is not part of the
+ * frozen surface. The signature (passthrough + chunks untouched) is stable.
+ *
  * @param readable The readable stream to inspect
  * @param labelOrOptions A string label shortcut, or an {@link InspectOptions} object
  * @returns A new readable stream with the same chunks as the input

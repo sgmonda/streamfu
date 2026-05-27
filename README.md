@@ -183,7 +183,7 @@ console.log(sumOfDoubledEvens) // 60
 
 ### Curried form (v0.9.0+)
 
-Every non-consuming transform (`map`, `mapAsync`, `mapSettled`, `catchError`, `filter`, `flat`, `flatMap`, `slice`, `splice`, `take`, `drop`, `tap`, `batch`, `partition`, `groupConsecutive`, `unique`, `uniqueConsecutive`, `scan`, `ndjson`, `csv`) accepts two call shapes:
+Every non-consuming transform (`map`, `mapAsync`, `mapSettled`, `catchError`, `filter`, `flat`, `flatMap`, `slice`, `splice`, `take`, `drop`, `tap`, `inspect`, `batch`, `partition`, `groupConsecutive`, `unique`, `uniqueConsecutive`, `scan`, `ndjson`, `csv`) accepts two call shapes:
 
 ```typescript
 // Direct: pass the stream as the first argument
@@ -769,6 +769,43 @@ const errorBody = fromResponse(await fetch("/api/data"), { throwOnError: false }
 
 ---
 
+### Debugging pipelines: `inspect` (v0.9.0+)
+
+`inspect(stream, label?)` logs every chunk as it flows through and forwards it untouched — a `tap` with a consistent, ready-made format. It exists to answer "what's actually going through this pipe?" without hand-rolling a `console.log` at each stage.
+
+**Debug-only — not for production.** Each chunk is serialized and written to a sink, which adds overhead and log noise. The default sink is `console.error` (stderr), so it never pollutes data written to stdout.
+
+```typescript
+import { filter, inspect, map, ndjson, pipe } from "@sgmonda/streamfu"
+
+const users = pipe(
+  response.body!,
+  ndjson,
+  inspect("parsed"),
+  map((u) => ({ ...u, name: u.name.trim() })),
+  inspect("mapped"),
+  filter((u) => u.active),
+  inspect("active"),
+)
+
+// stderr — `@t` is milliseconds since the operator was created, so you can read inter-chunk cadence:
+// [parsed] #0 @0.0ms {"id":1,"name":" Ada "}
+// [mapped] #0 @0.4ms {"id":1,"name":"Ada"}
+// [active] #0 @0.5ms {"id":1,"name":"Ada","active":true}
+```
+
+The default line is `[label] #N @t.tms value` (the `[label]` prefix is dropped when no label is given). Objects are serialized with `JSON.stringify`, falling back to `String(value)` for non-serializable values (e.g. circular references). For full control, pass options instead of a bare label:
+
+```typescript
+// Send lines somewhere other than stderr, or format them yourself.
+inspect(stream, { label: "rows", logger: (line) => myLogger.debug(line) })
+inspect(stream, { formatter: (chunk, i) => `${i}: ${chunk.id}` })
+```
+
+> The output **format is `@experimental`** — it may change before v1.0. The behavior (passthrough, chunks untouched) is stable. See [`STABILITY.md`](./STABILITY.md).
+
+---
+
 ### Branching and memory: `branch` (v0.9.0+)
 
 `branch(stream, n)` splits a stream into `n` independent copies. Under the hood it chains `ReadableStream#tee()`, which inherits a memory-footgun from the spec: **if one branch consumes slower than the others, its queue grows without limit**. For pipelines that touch large files, infinite event streams, or long-running fetch bodies, that means O(stream) memory — silently.
@@ -911,6 +948,7 @@ These return a **new stream** — the original is not consumed.
 | `uniqueConsecutive(stream, keyFn?)`      | Drop consecutive same-key duplicates only (O(1) memory)                 |
 | `scan(stream, fn, init)`                 | Like `reduce` but emits the accumulator after each chunk                |
 | `tap(stream, fn)`                        | Run a side-effect on each chunk, forward chunks untouched               |
+| `inspect(stream, label?)`                | Debug-only: log each chunk with a consistent format, forward untouched  |
 | `flat(stream, depth?)`                   | Flatten a stream of arrays                                              |
 | `flatMap(stream, fn)`                    | Map + flatten in one step                                               |
 | `batch(stream, size)`                    | Group consecutive chunks into arrays of `size`                          |
