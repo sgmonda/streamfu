@@ -100,7 +100,19 @@ A synthetic NDJSON ingest pipeline (parse → filter ~50% → map → sink). _Ap
 | streamfu (streaming)        | 195 MiB  | bounded    |
 | load all into an array      | 595 MiB  | grows O(n) |
 
-Chaining `TransformStream` stages costs throughput, and an in-memory micro-ingest maximizes that overhead — with real I/O-bound work (a network `fetch()` body, a file or DB cursor) the per-stage cost is amortized against the wait. What you get back is **bounded memory** — like a hand-written reader, unlike materializing everything into an array, whose footprint grows with the dataset. Pick streamfu when the data is large, infinite, or arriving over time; if it fits in RAM and you just want speed, an array wins. Full methodology and how to reproduce: [`benchmarks/`](./benchmarks/).
+Chaining `TransformStream` stages costs throughput, and an in-memory micro-ingest maximizes that overhead — with real I/O-bound work (a network `fetch()` body, a file or DB cursor) the per-stage cost is amortized against the wait. What you get back is **bounded memory** — like a hand-written reader, unlike materializing everything into an array, whose footprint grows with the dataset.
+
+**Concurrency** — where it flips. Enriching 2000 items with an I/O-bound call (1 ms each):
+
+| Contender                                | time/iter | vs serial loop   | Note                      |
+| ---------------------------------------- | --------- | ---------------- | ------------------------- |
+| `Promise.all` (unbounded)                | 6.6 ms    | 700× faster      | no limit — melts real I/O |
+| streamfu `mapAsync({ concurrency: 20 })` | 257.8 ms  | **17.9× faster** | bounded + backpressure    |
+| serial loop (naive baseline)             | 4.6 s     | 1×               | one task at a time        |
+
+The moment work is I/O-bound, `mapAsync` beats the serial loop a developer reaches for first by ~18×, with a bounded pool. `Promise.all` is faster only because it's unbounded — the kind of fast that exhausts a connection pool in production.
+
+Pick streamfu when the data is large, infinite, or arriving over time; if it fits in RAM and you just want raw CPU speed, an array wins. Full methodology and how to reproduce: [`benchmarks/`](./benchmarks/).
 
 ---
 

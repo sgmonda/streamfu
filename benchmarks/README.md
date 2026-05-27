@@ -1,10 +1,11 @@
 # Benchmarks
 
-Honest, reproducible measurements for streamfu. Two things are measured, because
-they pull in opposite directions:
+Honest, reproducible measurements for streamfu. Three things are measured, because
+they pull in different directions:
 
 - **Throughput** — how fast a pipeline chews through data (`ndjson-ingest.bench.ts`).
 - **Peak memory** — how much RAM the pipeline holds at once (`memory.ts`).
+- **Concurrency** — I/O-bound work in flight, where `mapAsync` shines (`concurrency.bench.ts`).
 
 > These are **indicative**, not authoritative. Numbers depend on hardware, runtime
 > version and the synthetic dataset. Reproduce them yourself; read the _shape_ of the
@@ -31,7 +32,7 @@ it here would be the same strawman the README's positioning avoids.
 ## Running them
 
 ```bash
-deno task bench          # throughput (Deno.bench)
+deno task bench          # throughput + concurrency (Deno.bench)
 deno task bench:memory   # peak RSS per variant
 ```
 
@@ -53,6 +54,19 @@ pipeline avoids.
 > macOS only as written (`/usr/bin/time -l`, bytes). On Linux use `/usr/bin/time -v`
 > ("Maximum resident set size", in KB).
 
+### Concurrency
+
+`deno task bench` also runs `concurrency.bench.ts`: enrich 2000 items with an I/O-bound
+call (1 ms simulated latency each). Three contenders:
+
+1. **streamfu `mapAsync({ concurrency: 20 })`** — bounded tasks in flight, with backpressure.
+2. **serial loop** — the naive hand-written baseline (`for await … await work(n)`), one at a time.
+3. **`Promise.all(items.map(work))`** — unbounded: fires everything at once.
+
+`Promise.all` is the fastest here only because nothing limits it — with 2000 real sockets or
+DB connections it exhausts the pool. The honest comparison is streamfu **vs the serial loop a
+developer would actually write**, which it beats by ~18×, while keeping concurrency bounded.
+
 ## A snapshot
 
 Apple M4 Max · Deno 2.7.12 (aarch64-apple-darwin) · 2026-05-27.
@@ -73,6 +87,14 @@ Apple M4 Max · Deno 2.7.12 (aarch64-apple-darwin) · 2026-05-27.
 | streamfu (streaming)        | 195 MiB  | bounded    |
 | load all into array         | 595 MiB  | grows O(n) |
 
+**Concurrency** — 2000 items, 1 ms I/O latency each:
+
+| Contender                             | time/iter | vs serial loop   | note                      |
+| ------------------------------------- | --------- | ---------------- | ------------------------- |
+| Promise.all (unbounded)               | 6.6 ms    | 700× faster      | no limit — melts real I/O |
+| streamfu `mapAsync({concurrency:20})` | 257.8 ms  | **17.9× faster** | bounded + backpressure    |
+| serial loop (naive baseline)          | 4.6 s     | 1×               | one task at a time        |
+
 ## How to read this
 
 streamfu is **not** the throughput winner. Chaining `TransformStream` stages
@@ -87,3 +109,8 @@ constant overhead over the raw loop, not the O(n) blow-up of materializing every
 Pick it when the dataset is large, infinite, or arriving over time; if it fits in RAM and
 you just want speed, an array (or the raw loop) wins. See the README's
 "When NOT to use streamfu".
+
+And the moment work goes **I/O-bound**, the calculus flips: `mapAsync` runs tasks
+concurrently with a bounded pool, beating the serial loop a developer reaches for first by
+~18×. `Promise.all` is faster still, but unbounded — the kind of "fast" that exhausts a
+connection pool in production. That's the trade streamfu is actually built to make.
