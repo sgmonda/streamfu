@@ -52,6 +52,7 @@ await build({
     license: "MIT",
     repository: { type: "git", url: "git+https://github.com/sgmonda/streamfu.git" },
     keywords: ["streams", "functional", "web-streams", "readable-stream", "pipe", "map", "filter", "reduce"],
+    sideEffects: false,
   },
   postBuild() {
     Deno.copyFileSync("LICENSE", "npm/LICENSE")
