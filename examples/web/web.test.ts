@@ -136,23 +136,18 @@ Deno.test("streamfu in a real browser (Astral)", async (t) => {
       assertEquals(out, [1, 2, 3])
     })
 
-    // TODO(D.9): createReadable/range use the global `ReadableStream.from`, which
-    // no browser implements yet, so this case throws today. Unskipped by D.9 once
-    // createReadable falls back to its internal polyfill on the web platform.
-    await t.step({
-      name: "createReadable + range work in browser (D.9)",
-      ignore: true,
-      fn: async () => {
-        const out = await page.evaluate(async () => {
-          // @ts-ignore browser global injected by the page
-          const { createReadable, range, list } = globalThis.streamfu
-          const fromArray = await list(createReadable([1, 2, 3]))
-          const fromString = await list(createReadable("ab"))
-          const fromRange = await list(range(0, 3))
-          return { fromArray, fromString, fromRange }
-        })
-        assertEquals(out, { fromArray: [1, 2, 3], fromString: ["a", "b"], fromRange: [0, 1, 2, 3] })
-      },
+    // D.9: createReadable/range must fall back to the internal polyfill when the
+    // global `ReadableStream.from` is missing (no browser implements it yet).
+    await t.step("createReadable + range work in browser (D.9)", async () => {
+      const out = await page.evaluate(async () => {
+        // @ts-ignore browser global injected by the page
+        const { createReadable, range, list } = globalThis.streamfu
+        const fromArray = await list(createReadable([1, 2, 3]))
+        const fromString = await list(createReadable("ab"))
+        const fromRange = await list(range(0, 3))
+        return { fromArray, fromString, fromRange }
+      })
+      assertEquals(out, { fromArray: [1, 2, 3], fromString: ["a", "b"], fromRange: [0, 1, 2, 3] })
     })
   } finally {
     await browser.close()

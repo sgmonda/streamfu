@@ -47,3 +47,22 @@ Deno.test("createReadable()", async ({ step }) => {
     })
   }
 })
+
+// On runtimes without a native ReadableStream.from() (Bun, browsers — see D.9),
+// createReadable must fall back to its internal polyfill. We simulate that here
+// by temporarily removing the static method.
+Deno.test("createReadable() — polyfill fallback when ReadableStream.from is absent", async ({ step }) => {
+  const nativeFrom = ReadableStream.from
+  // deno-lint-ignore no-explicit-any
+  delete (ReadableStream as any).from
+  try {
+    await step("from an array", async () => {
+      assertEquals(await list(createReadable([1, 2, 3])), [1, 2, 3])
+    })
+    await step("from a string", async () => {
+      assertEquals(await list(createReadable("ab")), ["a", "b"])
+    })
+  } finally {
+    ReadableStream.from = nativeFrom
+  }
+})

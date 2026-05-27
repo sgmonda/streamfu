@@ -1,7 +1,9 @@
-import { PLATFORM, platform } from "./system/platform.ts"
-
 /**
- * Polyfill for ReadableStream.from() for runtimes that don't support it (like Bun)
+ * Polyfill for ReadableStream.from() for runtimes that don't support it.
+ *
+ * `ReadableStream.from()` ships in Deno and Node, but not in Bun nor in any
+ * browser (as of 2026). We feature-detect it rather than branching on the
+ * platform so the right path is taken everywhere, including future runtimes.
  */
 const readableStreamFrom = <T>(iterable: Iterable<T> | AsyncIterable<T>): ReadableStream<T> => {
   return new ReadableStream<T>({
@@ -37,18 +39,13 @@ export function createReadable(
 export function createReadable(
   iterable: Iterable<unknown> | AsyncIterable<unknown> | string,
 ): ReadableStream<unknown> {
-  if (typeof iterable === "string") {
-    // Hack to support strings as iterables, since ReadableStream.from() fails with strings
-    if (platform === PLATFORM.BUN) {
-      return readableStreamFrom(iterable.split(""))
-    }
-    return ReadableStream.from(iterable.split(""))
-  }
+  // Strings are not directly accepted by ReadableStream.from(), so split into chars.
+  const source = typeof iterable === "string" ? iterable.split("") : iterable
 
-  // Use polyfill for Bun since ReadableStream.from() is not available
-  if (platform === PLATFORM.BUN) {
-    return readableStreamFrom(iterable)
+  // Prefer the native ReadableStream.from() where available (Deno, Node); fall
+  // back to the polyfill on runtimes that lack it (Bun, browsers).
+  if (typeof ReadableStream.from === "function") {
+    return ReadableStream.from(source)
   }
-
-  return ReadableStream.from(iterable)
+  return readableStreamFrom(source)
 }
