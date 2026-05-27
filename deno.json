@@ -63,11 +63,17 @@
     "streams": "jsr:@std/streams",
     "asserts": "jsr:@std/assert",
     "testing/time": "jsr:@std/testing/time",
-    "fast-check": "npm:fast-check@3"
+    "fast-check": "npm:fast-check@3",
+    "streaming-iterables": "npm:streaming-iterables@8"
+  },
+  "publish": {
+    "exclude": ["benchmarks/", "examples/"]
   },
   "tasks": {
     "check": "deno check src/**/*.ts *.ts",
     "lint": "deno fmt && deno lint src/**/*.ts *.ts",
+    "bench": "deno bench --allow-all benchmarks/ndjson-ingest.bench.ts",
+    "bench:memory": "deno run --allow-all benchmarks/memory.ts",
     "test": {
       "command": "rm -Rf coverage && deno test --allow-all --coverage --ignore=examples/bun,examples/cloudflare-workers && deno task test:examples && deno coverage --exclude=src/system --exclude=examples",
       "dependencies": ["check", "lint"]

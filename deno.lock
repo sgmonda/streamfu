@@ -16,7 +16,8 @@
     "jsr:@ts-morph/bootstrap@0.27": "0.27.0",
     "jsr:@ts-morph/common@0.27": "0.27.0",
     "npm:@types/node@*": "22.5.4",
-    "npm:fast-check@3": "3.23.2"
+    "npm:fast-check@3": "3.23.2",
+    "npm:streaming-iterables@8": "8.0.1"
   },
   "jsr": {
     "@david/code-block-writer@13.0.3": {
@@ -103,6 +104,9 @@
     "pure-rand@6.1.0": {
       "integrity": "sha512-bVWawvoZoBYpp6yIoQtQXHZjmz35RSVHnUOTefl8Vcjr8snTPY1wnpSPMWekcFwbxI6gtmT7rSYPFvz71ldiOA=="
     },
+    "streaming-iterables@8.0.1": {
+      "integrity": "sha512-yfQdmUB1b+rGLZkD/r6YisT/eNOjZxBAckXKlzYNmRJnwSzHaiScykD8gsQceFcShtK09qAbLhOqvzIpnBPoDQ=="
+    },
     "undici-types@6.19.8": {
       "integrity": "sha512-ve2KP6f/JnbPBFyobGHuerC9g1FYGn/F8n1LWTwNxCEzd6IfqTwUQcNXgEtmmQ6DlRrC1hrSrBnCZPokRrDHjw=="
     }
@@ -161,7 +165,8 @@
       "jsr:@std/assert@*",
       "jsr:@std/streams@*",
       "jsr:@std/testing@*",
-      "npm:fast-check@3"
+      "npm:fast-check@3",
+      "npm:streaming-iterables@8"
     ]
   }
 }
