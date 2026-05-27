@@ -57,7 +57,8 @@
     "./unique": "./src/unique.ts",
     "./uniqueConsecutive": "./src/uniqueConsecutive.ts",
     "./words": "./src/generators/words.ts",
-    "./zip": "./src/zip.ts"
+    "./zip": "./src/zip.ts",
+    "./zipLongest": "./src/zipLongest.ts"
   },
   "imports": {
     "streams": "jsr:@std/streams",
