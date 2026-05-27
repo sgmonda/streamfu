@@ -70,7 +70,7 @@
     "exclude": ["benchmarks/", "examples/"]
   },
   "tasks": {
-    "check": "deno check src/**/*.ts *.ts",
+    "check": "deno check src/**/*.ts *.ts examples/recipes/*.ts",
     "lint": "deno fmt && deno lint src/**/*.ts *.ts",
     "bench": "deno bench --allow-all benchmarks/ndjson-ingest.bench.ts",
     "bench:memory": "deno run --allow-all benchmarks/memory.ts",
