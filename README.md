@@ -22,7 +22,7 @@ Functional stream utilities for JavaScript & TypeScript
 
 ## What streamfu is — and isn't
 
-**streamfu is** functional, array-like utilities for the [Web Streams API](https://developer.mozilla.org/en-US/docs/Web/API/Streams_API), plus a small set of time-based operators for real-world data pipelines. The mental model is `Array.prototype` extended to streams: `map`, `filter`, `reduce`, `pipe`, `concat`, `zip`, `branch`, `slice`. The temporal additions (`delay`, `throttle`, `debounce`, `bufferTime` — landing in upcoming releases) cover the cases where pure array-thinking isn't enough: SSE batching, debounced input streams, rate-limited fetch pipelines.
+**streamfu is** functional, array-like utilities for the [Web Streams API](https://developer.mozilla.org/en-US/docs/Web/API/Streams_API), plus a small set of time-based operators for real-world data pipelines. The mental model is `Array.prototype` extended to streams: `map`, `filter`, `reduce`, `pipe`, `concat`, `zip`, `branch`, `slice`. The temporal additions (`delay`, `throttle`, `debounce`, `bufferTime` — available since v0.9.0) cover the cases where pure array-thinking isn't enough: SSE batching, debounced input streams, rate-limited fetch pipelines.
 
 **streamfu is not** a reactive programming library. There are **no Subjects**, no schedulers, no hot/cold stream model, no `multicast` / `combineLatest` / `withLatestFrom`. If you need those, you need RxJS — and streamfu won't try to replace it.
 
@@ -183,7 +183,7 @@ console.log(sumOfDoubledEvens) // 60
 
 ### Curried form (v0.9.0+)
 
-Every non-consuming transform (`map`, `mapAsync`, `mapSettled`, `catchError`, `filter`, `flat`, `flatMap`, `slice`, `splice`, `take`, `drop`, `tap`, `inspect`, `batch`, `partition`, `groupConsecutive`, `unique`, `uniqueConsecutive`, `scan`, `ndjson`, `csv`) accepts two call shapes:
+Every non-consuming transform (`map`, `mapAsync`, `mapSettled`, `catchError`, `filter`, `flat`, `flatMap`, `slice`, `splice`, `take`, `drop`, `tap`, `inspect`, `batch`, `partition`, `groupConsecutive`, `unique`, `uniqueConsecutive`, `scan`, `ndjson`, `csv`, `delay`, `throttle`, `debounce`, `bufferTime`) accepts two call shapes:
 
 ```typescript
 // Direct: pass the stream as the first argument
@@ -865,6 +865,39 @@ With `maxBuffer: 1024` chunks, neither branch can ever queue more than 1024 reco
 
 ---
 
+### Time-based operators: `delay` / `throttle` / `debounce` / `bufferTime` (v0.9.0+)
+
+streamfu ships a small, focused set of time-aware operators for real-world pipelines — SSE, WebSockets, UI events, log batching — **without** turning into RxJS (no Subjects, schedulers, or hot/cold streams; see [`STABILITY.md`](./STABILITY.md) and the scope note above). All four take a duration in milliseconds and have a curried form.
+
+```typescript
+import { bufferTime, debounce, delay, pipe, tap, throttle } from "@sgmonda/streamfu"
+
+// debounce — emit only after the user stops typing for 300ms
+pipe(searchInput, debounce(300), tap((q) => search(q)))
+
+// throttle — at most one scroll event every 100ms (leading edge)
+pipe(scrollEvents, throttle(100), tap(render))
+
+// bufferTime — flush the log lines collected each second as one array
+pipe(logLines, bufferTime(1000), tap((batch) => ship(batch)))
+
+// delay — space out retries by 200ms each
+pipe(retryJobs, delay(200), tap(run))
+```
+
+Semantics, chosen for predictability:
+
+| Operator         | When it emits                                                                                                        |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `delay(ms)`      | Each chunk `ms` after it arrives. Order and **backpressure** are preserved.                                          |
+| `throttle(ms)`   | The first chunk immediately, then drops chunks for `ms`, then repeats (leading edge — no trailing emit).             |
+| `debounce(ms)`   | A chunk only once `ms` passes with no newer chunk; a pending chunk is flushed when the upstream closes.              |
+| `bufferTime(ms)` | One array per `ms` window. **Empty windows are skipped** (no `[]` while idle); a partial buffer is flushed on close. |
+
+> **Backpressure caveat.** `throttle`, `debounce`, and `bufferTime` **drain the upstream eagerly** — they must read chunks to drop them, reset the timer, or fill a window — so they do not apply backpressure. For an unbounded, fast source feeding a slow consumer, `bufferTime` can accumulate within a window. `delay` is the exception: it preserves backpressure (the next chunk is not pulled until the current one is emitted). Cancelling any of them clears its pending timer and cancels the upstream.
+
+---
+
 ### Draining to a sink: `pipeTo` (v0.9.0+)
 
 `pipeTo(readable, ...transforms?, writable)` runs a source through any number of optional transforms and drains the result into a `WritableStream`, resolving when the flow completes. It's the terminal counterpart of `pipe` — variadic streamfu equivalent of `ReadableStream.prototype.pipeTo`, with composable middle steps:
@@ -977,6 +1010,10 @@ These return a **new stream** — the original is not consumed.
 | `ndjson(stream)`                         | Parse NDJSON / JSON Lines into typed objects (line-aware)               |
 | `pipe(stream, ...fns)`                   | Chain functions or `TransformStream`s                                   |
 | `branch(stream, n, opts?)`               | Split a stream into `n` copies; `opts.maxBuffer` caps per-branch memory |
+| `delay(stream, ms)`                      | Time-shift: emit each chunk `ms` after arrival (backpressure preserved) |
+| `throttle(stream, ms)`                   | Leading-edge rate limit: at most one chunk per `ms` window              |
+| `debounce(stream, ms)`                   | Trailing edge: emit a chunk only after `ms` of silence                  |
+| `bufferTime(stream, ms)`                 | Group chunks into one array per `ms` window (empty windows skipped)     |
 
 ### Consumers (consuming)
 
