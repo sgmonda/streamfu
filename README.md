@@ -112,6 +112,8 @@ Chaining `TransformStream` stages costs throughput, and an in-memory micro-inges
 
 The moment work is I/O-bound, `mapAsync` beats the serial loop a developer reaches for first by ~18×, with a bounded pool. `Promise.all` is faster only because it's unbounded — the kind of fast that exhausts a connection pool in production.
 
+**Where does the throughput gap come from?** Not the Web Streams primitive — a single fused `TransformStream` (71 ms) actually beats a chain of async generators (107 ms, how streaming-iterables composes). The cost is the **number of chained stages**: every operator is a `pipeThrough` with its own queue and per-chunk scheduling, so the idiomatic 4-stage pipeline pays ~4.8× over one hop. The gap shrinks with fewer operators — and there's room to fuse internally (e.g. `ndjson`), tracked as a follow-up.
+
 Pick streamfu when the data is large, infinite, or arriving over time; if it fits in RAM and you just want raw CPU speed, an array wins. Full methodology and how to reproduce: [`benchmarks/`](./benchmarks/).
 
 ---

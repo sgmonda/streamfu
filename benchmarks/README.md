@@ -6,6 +6,7 @@ they pull in different directions:
 - **Throughput** — how fast a pipeline chews through data (`ndjson-ingest.bench.ts`).
 - **Peak memory** — how much RAM the pipeline holds at once (`memory.ts`).
 - **Concurrency** — I/O-bound work in flight, where `mapAsync` shines (`concurrency.bench.ts`).
+- **Stage overhead** — where the gap vs streaming-iterables comes from (`stage-overhead.bench.ts`).
 
 > These are **indicative**, not authoritative. Numbers depend on hardware, runtime
 > version and the synthetic dataset. Reproduce them yourself; read the _shape_ of the
@@ -67,6 +68,19 @@ call (1 ms simulated latency each). Three contenders:
 DB connections it exhausts the pool. The honest comparison is streamfu **vs the serial loop a
 developer would actually write**, which it beats by ~18×, while keeping concurrency bounded.
 
+### Stage overhead
+
+`stage-overhead.bench.ts` decomposes the throughput gap vs streaming-iterables. It runs the
+idiomatic 4-operator streamfu pipeline against two illustrative variants (not streamfu APIs):
+a **single fused `TransformStream`** doing everything in one hop, and the **chained async
+generators** that mirror how streaming-iterables composes.
+
+The conclusion is the opposite of the intuitive one: it is **not** the Web Streams primitive
+that's slow. A single `TransformStream` _beats_ the async-generator chain. The cost is the
+**number of chained stages** — every `pipeThrough` adds an internal queue and per-chunk
+microtask scheduling. So the gap is a function of how many operators you compose, and shrinks
+as you use fewer (or fuse them). See the "performance optimization" phase in the meta-plan.
+
 ## A snapshot
 
 Apple M4 Max · Deno 2.7.12 (aarch64-apple-darwin) · 2026-05-27.
@@ -94,6 +108,17 @@ Apple M4 Max · Deno 2.7.12 (aarch64-apple-darwin) · 2026-05-27.
 | Promise.all (unbounded)               | 6.6 ms    | 700× faster      | no limit — melts real I/O |
 | streamfu `mapAsync({concurrency:20})` | 257.8 ms  | **17.9× faster** | bounded + backpressure    |
 | serial loop (naive baseline)          | 4.6 s     | 1×               | one task at a time        |
+
+**Stage overhead** — 200k rows, attributing the throughput gap:
+
+| Variant                                     | time/iter | note                                      |
+| ------------------------------------------- | --------- | ----------------------------------------- |
+| streamfu primitive: 1 fused TransformStream | 71.2 ms   | Web Streams, 1 hop — **beats generators** |
+| async generators: 4 stages                  | 107.2 ms  | how streaming-iterables composes          |
+| streamfu: 4 operators                       | 343.2 ms  | idiomatic — 4 `pipeThrough` hops          |
+
+The gap is **per-stage scheduling**, not the primitive: 1 fused hop (71 ms) is faster than the
+async-generator chain (107 ms); the 4-operator pipeline (343 ms) pays ~4.8× for its 4 hops.
 
 ## How to read this
 
