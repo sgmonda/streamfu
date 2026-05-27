@@ -1531,6 +1531,37 @@ var getNextTuple = async (readers) => {
   return results.map(({ value }) => value);
 };
 
+// src/zipLongest.ts
+function zipLongest(...args) {
+  const last = args[args.length - 1];
+  const hasOpts = args.length > 0 && !isReadableStream(last);
+  const fillValue = hasOpts ? last.fillValue : void 0;
+  const streams = hasOpts ? args.slice(0, -1) : args;
+  return zipLongestImpl(streams, fillValue);
+}
+var zipLongestImpl = (streams, fillValue) => new ReadableStream({
+  async pull(controller) {
+    const readers = streams.map((stream) => stream.getReader());
+    const done = new Array(readers.length).fill(false);
+    try {
+      while (!done.every(Boolean)) {
+        const results = await Promise.all(readers.map((reader, i) => done[i] ? Promise.resolve({
+          done: true,
+          value: void 0
+        }) : reader.read()));
+        results.forEach((result, i) => {
+          if (result.done) done[i] = true;
+        });
+        if (done.every(Boolean)) break;
+        controller.enqueue(results.map((result) => result.done ? fillValue : result.value));
+      }
+      controller.close();
+    } catch (e) {
+      controller.error(e);
+    }
+  }
+});
+
 // src/pipe.ts
 function pipe(readable, ...fns) {
   return fns.reduce((prev, step) => isTransformStream(step) ? prev.pipeThrough(step) : step(prev), readable);
@@ -1802,5 +1833,6 @@ export {
   unique,
   uniqueConsecutive,
   words,
-  zip
+  zip,
+  zipLongest
 };

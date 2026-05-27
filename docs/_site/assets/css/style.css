@@ -70,6 +70,13 @@
     --glow-strength: 0;
 }
 
+/* ===== Typography scale ===== */
+/* Single knobs: edit these to rescale every font size / line height at once. */
+:root {
+    --font-size-base: 1.1rem;
+    --line-height-base: 1.1;
+}
+
 /* ===== Typography ===== */
 @font-face {
     font-family: "Sergamon";
@@ -81,9 +88,9 @@
 body {
     font-family:
         "Sergamon", "JetBrains Mono", "Fira Code", "Consolas", monospace;
-    font-size: 1rem;
+    font-size: var(--font-size-base);
     font-weight: 400;
-    line-height: 1.2;
+    line-height: calc(var(--line-height-base) * 1.2);
     color: var(--color-text);
     background-color: var(--color-bg);
     transition:
@@ -109,7 +116,7 @@ h5,
 h6 {
     font-family: "Sergamon", "JetBrains Mono", monospace;
     font-weight: 400;
-    line-height: 1;
+    line-height: var(--line-height-base);
     margin-top: 2.5rem;
     margin-bottom: 0.75rem;
     color: var(--color-text);
@@ -117,11 +124,11 @@ h6 {
 }
 
 h1 {
-    font-size: 2.34375rem;
+    font-size: calc(var(--font-size-base) * 2.34375);
 }
 
 h2 {
-    font-size: 1.875rem;
+    font-size: calc(var(--font-size-base) * 1.875);
     padding-bottom: 0.5rem;
     border-bottom: 1px solid var(--color-border);
     position: relative;
@@ -134,7 +141,7 @@ h2::before {
 }
 
 h3 {
-    font-size: 1.5rem;
+    font-size: calc(var(--font-size-base) * 1.5);
 }
 
 h3::before {
@@ -144,7 +151,7 @@ h3::before {
 }
 
 h4 {
-    font-size: 1.25rem;
+    font-size: calc(var(--font-size-base) * 1.25);
 }
 
 p {
@@ -235,7 +242,7 @@ body::after {
     align-items: center;
     gap: 0.5rem;
     font-weight: 400;
-    font-size: 1.25rem;
+    font-size: calc(var(--font-size-base) * 1.25);
     color: var(--color-text);
     text-decoration: none;
     letter-spacing: -0.02em;
@@ -476,7 +483,7 @@ pre {
     padding: 1.25rem 1.5rem;
     overflow-x: auto;
     margin-bottom: 1.5rem;
-    line-height: 1;
+    line-height: var(--line-height-base);
     position: relative;
 }
 
@@ -831,7 +838,7 @@ tr:last-child td {
 .principle-card p {
     color: var(--color-text-secondary);
     margin-bottom: 0;
-    line-height: 1.6;
+    line-height: calc(var(--line-height-base) * 1.6);
 }
 
 /* ===== Hero ===== */
@@ -865,7 +872,7 @@ tr:last-child td {
 }
 
 .hero h1 {
-    font-size: 3.125rem;
+    font-size: calc(var(--font-size-base) * 3.125);
     margin-top: 0;
     margin-bottom: 0.25rem;
     border: none;
@@ -877,7 +884,7 @@ tr:last-child td {
 }
 
 .hero .tagline {
-    font-size: 1.25rem;
+    font-size: calc(var(--font-size-base) * 1.25);
     color: var(--color-text-muted);
     margin-bottom: 1.5rem;
     font-weight: 400;
@@ -897,7 +904,7 @@ tr:last-child td {
 
 .hero .hero-description {
     color: var(--color-text-secondary);
-    font-size: 1.125rem;
+    font-size: calc(var(--font-size-base) * 1.125);
     max-width: 480px;
     margin: 0 auto;
 }
@@ -1104,7 +1111,7 @@ li::marker {
 /* ===== Horizontal Rule ===== */
 hr {
     border: none;
-    border-top: 1px solid var(--color-border);
+    border-top: 1px solid var(--color-accent);
     margin: 2rem 0;
 }
 
@@ -1154,11 +1161,11 @@ hr {
     }
 
     .hero h1 {
-        font-size: 2.1875rem;
+        font-size: calc(var(--font-size-base) * 2.1875);
     }
 
     .hero .tagline {
-        font-size: 1.125rem;
+        font-size: calc(var(--font-size-base) * 1.125);
     }
 
     .hero {
@@ -1166,10 +1173,10 @@ hr {
     }
 
     h1 {
-        font-size: 1.875rem;
+        font-size: calc(var(--font-size-base) * 1.875);
     }
     h2 {
-        font-size: 1.5625rem;
+        font-size: calc(var(--font-size-base) * 1.5625);
     }
 
     .container {
