@@ -118,6 +118,24 @@ The moment work is I/O-bound, `mapAsync` beats the serial loop a developer reach
 
 **Where does the throughput gap come from?** Not the Web Streams primitive — a single fused `TransformStream` (71 ms) actually beats a chain of async generators (108 ms, how streaming-iterables composes). The cost is the **number of chained stages**: every operator is a `pipeThrough` with its own queue and per-chunk scheduling, so the idiomatic 3-stage pipeline (since v0.9.0, with `ndjson` internally fused) pays ~3.4× over one hop — ~80 ms per hop. The gap shrinks with fewer operators, which is why composing tightly (or relying on operators that fuse internally) is the lever for throughput.
 
+### Composing for throughput: fewer stages = faster
+
+Since the cost is **per stage**, the most effective thing you can do — without leaving streamfu — is collapse adjacent transforms into a single operator call. `map` is already variadic for exactly this: a chain of `map`s is one `TransformStream`, not N.
+
+```ts
+// 4 hops — one TransformStream per map.
+pipe(stream, ndjson<Row>(), map((r) => r.id), map((id) => id * 2), map(String))
+
+// 2 hops — `map` applies all three transforms inside one TransformStream.
+pipe(stream, ndjson<Row>(), map((r) => r.id, (id) => id * 2, String))
+```
+
+The same idea is what `ndjson` does internally as of v0.9.0: line splitting and `JSON.parse` are one fused `TransformStream` instead of two — that's why the canonical ingest pipeline costs 3 hops instead of 4. You don't need to do anything to benefit from it; it's there because the throughput-per-stage trade-off applies inside the library too.
+
+**When to ignore this.** The moment your pipeline waits on real I/O — a `fetch()` body over the network, a database cursor, a file read — the constant per-stage cost is amortized against the wait. A stage adds tens of milliseconds across an entire ingest; one network round-trip dwarfs that. Optimize stage count for CPU-bound, in-memory work; leave it alone otherwise.
+
+**Anti-pattern**: `pipe(stream, map(parse), map(enrich), map(format))` — three hops for what is really one logical "transform the chunk" step. Pass them as arguments to a single `map` instead. Same code, one stage.
+
 Pick streamfu when the data is large, infinite, or arriving over time; if it fits in RAM and you just want raw CPU speed, an array wins. Full methodology and how to reproduce: [`benchmarks/`](./benchmarks/).
 
 ---

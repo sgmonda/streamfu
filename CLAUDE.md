@@ -44,6 +44,8 @@ Coverage excludes `src/system/` and `examples/`. The project maintains 100% cove
 
 **Composition**: `pipe()` chains operations via functional reduce. All operations are pure functions with no mutations and support async callbacks.
 
+**Stage-count rule**: streamfu's throughput cost is per-`TransformStream` hop (see `benchmarks/stage-overhead.bench.ts`). Any new operator that _internally_ composes 2+ `TransformStream`s (`a.pipeThrough(b).pipeThrough(c)`) must justify why it cannot be fused into one — `ndjson` is the precedent (line-splitting + `JSON.parse` in a single transform; see `plans/I.1.md`). Generic adjacent-operator fusion at the `pipe()` level (transducers-style) was evaluated and rejected in `plans/I.2.md`; don't reopen it without that context.
+
 **Type inference via overloads**: `map()` and `pipe()` use TypeScript function overloads (up to 9 chained transforms) to provide full type inference through transformation chains. A catch-all overload with `any` handles cases beyond 9.
 
 ## Code Style
