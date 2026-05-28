@@ -1,5 +1,8 @@
 export type StreamReducer<Tin, Taccum> = (acc: Taccum, chunk: Tin, index: number) => Taccum | Promise<Taccum>
 
+const NO_SEED: unique symbol = Symbol("reduce.no-seed")
+type NoSeed = typeof NO_SEED
+
 /**
  * Reduces a stream to a single value, using the first chunk as the initial accumulator
  * and invoking `fn` from the second chunk onwards. Mirrors `Array.prototype.reduce`
@@ -27,9 +30,9 @@ export function reduce<Tin, Taccum>(
 export function reduce<Tin, Taccum>(
   readable: ReadableStream<Tin>,
   fn: StreamReducer<Tin, Taccum>,
-  initialValue?: Taccum,
+  initialValue: Taccum | NoSeed = NO_SEED,
 ): Promise<Taccum> {
-  const hasSeed = arguments.length >= 3
+  const hasSeed = initialValue !== NO_SEED
   const reader = readable.getReader()
   return new Promise<Taccum>((resolve, reject) => {
     let acc: Taccum

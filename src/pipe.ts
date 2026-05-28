@@ -222,5 +222,14 @@ export function pipe(readable: ReadableStream<any>, ...fns: StreamPipeFn<any, an
 }
 
 // deno-lint-ignore no-explicit-any
-const isTransformStream = (step: unknown): step is TransformStream<any, any> =>
-  typeof step === "object" && step !== null && "readable" in step && "writable" in step
+const isTransformStream = (step: unknown): step is TransformStream<any, any> => {
+  if (typeof step !== "object" || step === null) return false
+  const r = (step as { readable?: unknown }).readable
+  const w = (step as { writable?: unknown }).writable
+  return (
+    typeof r === "object" && r !== null &&
+    typeof (r as { getReader?: unknown }).getReader === "function" &&
+    typeof w === "object" && w !== null &&
+    typeof (w as { getWriter?: unknown }).getWriter === "function"
+  )
+}

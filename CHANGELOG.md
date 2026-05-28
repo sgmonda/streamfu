@@ -4,6 +4,29 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.9.1] - 2026-05-28
+
+Polish release closing the v0.9.0 code-review tail ([#12](https://github.com/sgmonda/streamfu/issues/12)). All changes are non-breaking.
+
+### Changed
+
+- **`mapAsync` / `mapSettled` cancel semantics** — calling `.cancel()` on the downstream readable **without a reason** now closes the stream cleanly, per WHATWG. Previously it surfaced a synthetic `Error("asyncPool: cancelled")` through `controller.error`, polluting downstream stack traces. Cancel **with** a reason is unchanged. (`src/system/asyncPool.ts`)
+- `reduce` no longer uses `arguments.length` to detect the seed — uses a module-local `Symbol` sentinel so refactoring the implementation into an arrow can't silently break overload dispatch. Public overloads unchanged. (`src/reduce.ts`)
+
+### Fixed
+
+- `pipe`'s `isTransformStream` guard could be fooled by a plain object literal `{ readable, writable }`. Now verifies that `readable.getReader` and `writable.getWriter` are functions — cross-realm-safe, no `instanceof`. (`src/pipe.ts`)
+- `pipeTo` cast clearly reflects its rest-spread shape (`[head, ...rest]`) instead of the misleading "tuple of one" form. Type-only fix. (`src/pipeTo.ts`)
+
+### Performance
+
+- `ndjson` skips `buffer.slice(0)` when the incoming chunk contains no `\n` — avoids an identical-string allocation per line-poor chunk. (`src/ndjson.ts`)
+
+### Internal
+
+- New type-level test pinning the `map` variadic-fallback contract to `ReadableStream<unknown>`. (`src/map.types.test.ts`)
+- CI: bump `actions/checkout`, `actions/setup-node`, `actions/cache` to `@v5` (Node.js 24). (`.github/workflows/`)
+
 ## [0.9.0] - 2026-05-28
 
 This release closes the entire post-v0.8.0 meta-plan: it triples the operator surface, freezes the API contract in [`STABILITY.md`](./STABILITY.md), publishes a benchmark suite, and adds a real-browser test suite. The release is non-breaking — every existing import keeps working.
