@@ -96,7 +96,7 @@ const ndjsonImpl = <T>(readable: ReadableStream<NdjsonChunk>): ReadableStream<T>
         parseLine(buffer.slice(start, end), controller)
         start = i + 1
       }
-      buffer = buffer.slice(start)
+      if (start > 0) buffer = buffer.slice(start)
       scanFrom = buffer.length
     },
     flush(controller) {
