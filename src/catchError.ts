@@ -16,7 +16,7 @@ export function catchError<T>(
  * the result is identical to the input. If the upstream errors, `handler` is
  * called with the error and may:
  *   - return a value of type `T` → that value is emitted as a final chunk, then
- *     the stream closes ordenadamente;
+ *     the stream closes gracefully;
  *   - return `undefined` or `void` → the stream closes silently;
  *   - throw (or reject) → the new error replaces the original and is emitted
  *     on the resulting stream.

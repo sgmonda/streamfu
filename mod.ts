@@ -28,14 +28,8 @@ export * from "./src/indexOf.ts"
 export * from "./src/inspect.ts"
 export * from "./src/join.ts"
 export * from "./src/lines.ts"
-// export * from "./src/keys.ts" // TODO Implement
-// export * from "./src/lastIndexOf.ts" // TODO Implement
-// export * from "./src/pop.ts" // TODO Implement
-// export * from "./src/push.ts" // TODO Implement
-// export * from "./src/shift.ts" // TODO Implement
 export * from "./src/splice.ts"
 export * from "./src/slice.ts"
-// export * from "./src/with.ts" // TODO Implement
 export * from "./src/list.ts"
 export * from "./src/map.ts"
 export * from "./src/mapAsync.ts"
@@ -58,3 +52,13 @@ export * from "./src/pipeTo.ts"
 export * from "./src/branch.ts"
 export * from "./src/bufferTime.ts"
 export * from "./src/throttle.ts"
+
+// Reserved-but-unimplemented names — see STABILITY.md §"Reserved-but-unimplemented names".
+// These names are NOT reserved: a user defining a local function with one of these names today
+// is not in conflict with streamfu. They stay listed here as ideas, not commitments.
+// export * from "./src/keys.ts"
+// export * from "./src/lastIndexOf.ts"
+// export * from "./src/pop.ts"
+// export * from "./src/push.ts"
+// export * from "./src/shift.ts"
+// export * from "./src/with.ts"
