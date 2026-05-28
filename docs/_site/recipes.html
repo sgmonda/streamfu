@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+  <head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recipes | streamfu</title>
+  <meta name="description" content="Functional stream utilities for JavaScript & TypeScript">
+  <link
+    rel="preload"
+    href="/streamfu/assets/fonts/Sergamon.woff2"
+    as="font"
+    type="font/woff2"
+    crossorigin
+  >
+  <link rel="stylesheet" href="/streamfu/assets/css/style.css">
+</head>
+
+  <body>
+    <header class="site-header">
+  <nav class="nav-container">
+    <a href="/streamfu/" class="nav-logo">
+      <span class="nav-logo-carousel">
+        <span class="nav-logo-track">
+          <img src="/streamfu/assets/images/logo-carousel.png" alt="" class="nav-logo-img">
+          <img src="/streamfu/assets/images/logo-carousel.png" alt="" class="nav-logo-img">
+        </span>
+      </span>
+      <span>streamfu</span>
+    </a>
+
+    <button class="nav-hamburger" aria-label="Toggle navigation">
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
+
+    <div class="nav-links">
+      
+        
+        <a href="/streamfu/getting-started" >Getting Started</a>
+        
+      
+        
+        <div class="dropdown">
+          <a href="/streamfu/api/" class="dropdown-toggle ">
+            API
+            <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <div class="dropdown-menu">
+            
+            <a href="/streamfu/api/" >Overview</a>
+            
+            <a href="/streamfu/api/creation" >Creation</a>
+            
+            <a href="/streamfu/api/transformations" >Transformations</a>
+            
+            <a href="/streamfu/api/consumers" >Consumers</a>
+            
+          </div>
+        </div>
+        
+      
+        
+        <a href="/streamfu/examples" >Examples</a>
+        
+      
+        
+        <a href="/streamfu/recipes" >Recipes</a>
+        
+      
+        
+        <a href="/streamfu/playground" >Playground</a>
+        
+      
+        
+        <a href="/streamfu/principles" >Principles</a>
+        
+      
+
+      <a href="https://github.com/sgmonda/streamfu" target="_blank" rel="noopener" class="nav-github">
+        <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+
+      <button class="theme-toggle" aria-label="Toggle theme">
+        <svg class="sun-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        <svg class="moon-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+      </button>
+    </div>
+  </nav>
+</header>
+
+
+    <main class="container">
+      <article class="content">
+        <h1 id="recipes">Recipes</h1>
+
+<p>Complete, copy-pasteable pipelines for real tasks — not didactic snippets. Each recipe is mirrored by an executable, type-checked source file under <a href="https://github.com/sgmonda/streamfu/tree/main/examples/recipes"><code class="language-plaintext highlighter-rouge">examples/recipes/</code></a>, so the code here cannot drift from an API that compiles. The offline ones (NDJSON ingest, large-CSV) are unit-tested.</p>
+
+<p>Every recipe splits a runtime-agnostic <strong>core</strong> (a stream transform you can unit-test) from a thin <strong>network/file entrypoint</strong> you wire to your I/O.</p>
+
+<hr />
+
+<h2 id="ndjson-ingest-with-bounded-concurrency">NDJSON ingest with bounded concurrency</h2>
+
+<p>Stream a Newline-Delimited JSON endpoint, drop heartbeat events, enrich each surviving event with up to 10 concurrent async calls (order preserved), and drain to a sink — backpressure end-to-end, no intermediate array.</p>
+
+<div class="language-typescript highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">import</span> <span class="p">{</span> <span class="nx">filter</span><span class="p">,</span> <span class="nx">fromResponse</span><span class="p">,</span> <span class="nx">mapAsync</span><span class="p">,</span> <span class="nx">ndjson</span><span class="p">,</span> <span class="nx">pipeTo</span> <span class="p">}</span> <span class="k">from</span> <span class="dl">"</span><span class="s2">@sgmonda/streamfu</span><span class="dl">"</span>
+
+<span class="kd">type</span> <span class="nx">RawEvent</span> <span class="o">=</span> <span class="p">{</span> <span class="na">id</span><span class="p">:</span> <span class="kr">number</span><span class="p">;</span> <span class="nl">type</span><span class="p">:</span> <span class="kr">string</span> <span class="p">}</span>
+<span class="kd">type</span> <span class="nx">EnrichedEvent</span> <span class="o">=</span> <span class="nx">RawEvent</span> <span class="o">&amp;</span> <span class="p">{</span> <span class="na">receivedAt</span><span class="p">:</span> <span class="kr">number</span> <span class="p">}</span>
+
+<span class="kd">function</span> <span class="nf">ingestEvents</span><span class="p">(</span>
+  <span class="nx">source</span><span class="p">:</span> <span class="nx">ReadableStream</span><span class="o">&lt;</span><span class="nb">Uint8Array</span> <span class="o">|</span> <span class="kr">string</span><span class="o">&gt;</span><span class="p">,</span>
+  <span class="nx">enrich</span><span class="p">:</span> <span class="p">(</span><span class="nx">event</span><span class="p">:</span> <span class="nx">RawEvent</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="nb">Promise</span><span class="o">&lt;</span><span class="nx">EnrichedEvent</span><span class="o">&gt;</span><span class="p">,</span>
+  <span class="nx">sink</span><span class="p">:</span> <span class="nx">WritableStream</span><span class="o">&lt;</span><span class="nx">EnrichedEvent</span><span class="o">&gt;</span><span class="p">,</span>
+<span class="p">):</span> <span class="nb">Promise</span><span class="o">&lt;</span><span class="k">void</span><span class="o">&gt;</span> <span class="p">{</span>
+  <span class="k">return</span> <span class="nf">pipeTo</span><span class="p">(</span>
+    <span class="nx">ndjson</span><span class="o">&lt;</span><span class="nx">RawEvent</span><span class="o">&gt;</span><span class="p">(</span><span class="nx">source</span><span class="p">),</span>
+    <span class="nf">filter</span><span class="p">((</span><span class="na">event</span><span class="p">:</span> <span class="nx">RawEvent</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="nx">event</span><span class="p">.</span><span class="kd">type</span> <span class="o">!==</span> <span class="dl">"</span><span class="s2">heartbeat</span><span class="dl">"</span><span class="p">),</span>
+    <span class="nf">mapAsync</span><span class="p">(</span><span class="nx">enrich</span><span class="p">,</span> <span class="p">{</span> <span class="na">concurrency</span><span class="p">:</span> <span class="mi">10</span> <span class="p">}),</span>
+    <span class="nx">sink</span><span class="p">,</span>
+  <span class="p">)</span>
+<span class="p">}</span>
+
+<span class="c1">// Network entrypoint</span>
+<span class="kd">const</span> <span class="nx">response</span> <span class="o">=</span> <span class="k">await</span> <span class="nf">fetch</span><span class="p">(</span><span class="dl">"</span><span class="s2">https://api.example.com/events.ndjson</span><span class="dl">"</span><span class="p">)</span>
+<span class="k">await</span> <span class="nf">ingestEvents</span><span class="p">(</span>
+  <span class="nf">fromResponse</span><span class="p">(</span><span class="nx">response</span><span class="p">),</span>
+  <span class="k">async </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="p">({</span> <span class="p">...</span><span class="nx">event</span><span class="p">,</span> <span class="na">receivedAt</span><span class="p">:</span> <span class="nb">Date</span><span class="p">.</span><span class="nf">now</span><span class="p">()</span> <span class="p">}),</span>
+  <span class="nx">sink</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div></div>
+
+<p><code class="language-plaintext highlighter-rouge">ndjson</code> skips blank lines and a leading BOM, and errors with an <code class="language-plaintext highlighter-rouge">NdjsonParseError</code> carrying the 1-indexed line on a bad record. <code class="language-plaintext highlighter-rouge">mapAsync</code> keeps exactly 10 enrich calls in flight and preserves input order; pass <code class="language-plaintext highlighter-rouge">{ ordered: false }</code> to emit as each completes.</p>
+
+<hr />
+
+<h2 id="streaming-aggregation-over-a-large-csv">Streaming aggregation over a large CSV</h2>
+
+<p>Parse an RFC 4180 CSV with a header row, keep only European rows, project to a numeric shape, and keep a running cumulative total with <code class="language-plaintext highlighter-rouge">scan</code> — one summary per surviving row, without loading the file into memory.</p>
+
+<div class="language-typescript highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">import</span> <span class="p">{</span> <span class="nx">csv</span><span class="p">,</span> <span class="nx">filter</span><span class="p">,</span> <span class="nx">map</span><span class="p">,</span> <span class="nx">pipeTo</span><span class="p">,</span> <span class="nx">scan</span> <span class="p">}</span> <span class="k">from</span> <span class="dl">"</span><span class="s2">@sgmonda/streamfu</span><span class="dl">"</span>
+
+<span class="kd">type</span> <span class="nx">RunningTotal</span> <span class="o">=</span> <span class="p">{</span> <span class="na">country</span><span class="p">:</span> <span class="kr">string</span><span class="p">;</span> <span class="nl">population</span><span class="p">:</span> <span class="kr">number</span><span class="p">;</span> <span class="nl">cumulative</span><span class="p">:</span> <span class="kr">number</span> <span class="p">}</span>
+
+<span class="kd">function</span> <span class="nf">summarizePopulation</span><span class="p">(</span>
+  <span class="nx">source</span><span class="p">:</span> <span class="nx">ReadableStream</span><span class="o">&lt;</span><span class="nb">Uint8Array</span> <span class="o">|</span> <span class="kr">string</span><span class="o">&gt;</span><span class="p">,</span>
+  <span class="nx">sink</span><span class="p">:</span> <span class="nx">WritableStream</span><span class="o">&lt;</span><span class="nx">RunningTotal</span><span class="o">&gt;</span><span class="p">,</span>
+<span class="p">):</span> <span class="nb">Promise</span><span class="o">&lt;</span><span class="k">void</span><span class="o">&gt;</span> <span class="p">{</span>
+  <span class="k">return</span> <span class="nf">pipeTo</span><span class="p">(</span>
+    <span class="nf">csv</span><span class="p">({</span> <span class="na">header</span><span class="p">:</span> <span class="kc">true</span> <span class="p">})(</span><span class="nx">source</span><span class="p">),</span>
+    <span class="nf">filter</span><span class="p">((</span><span class="nx">row</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="nx">row</span><span class="p">.</span><span class="nx">continent</span> <span class="o">===</span> <span class="dl">"</span><span class="s2">Europe</span><span class="dl">"</span><span class="p">),</span>
+    <span class="nf">map</span><span class="p">((</span><span class="nx">row</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="p">({</span> <span class="na">country</span><span class="p">:</span> <span class="nx">row</span><span class="p">.</span><span class="nx">country</span><span class="p">,</span> <span class="na">population</span><span class="p">:</span> <span class="nc">Number</span><span class="p">(</span><span class="nx">row</span><span class="p">.</span><span class="nx">population</span><span class="p">)</span> <span class="p">})),</span>
+    <span class="nf">scan</span><span class="p">(</span>
+      <span class="p">(</span><span class="nx">acc</span><span class="p">,</span> <span class="nx">row</span><span class="p">):</span> <span class="nx">RunningTotal</span> <span class="o">=&gt;</span> <span class="p">({</span> <span class="p">...</span><span class="nx">row</span><span class="p">,</span> <span class="na">cumulative</span><span class="p">:</span> <span class="nx">acc</span><span class="p">.</span><span class="nx">cumulative</span> <span class="o">+</span> <span class="nx">row</span><span class="p">.</span><span class="nx">population</span> <span class="p">}),</span>
+      <span class="p">{</span> <span class="na">country</span><span class="p">:</span> <span class="dl">""</span><span class="p">,</span> <span class="na">population</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="na">cumulative</span><span class="p">:</span> <span class="mi">0</span> <span class="p">}</span> <span class="kd">as </span><span class="nx">RunningTotal</span><span class="p">,</span>
+    <span class="p">),</span>
+    <span class="nx">sink</span><span class="p">,</span>
+  <span class="p">)</span>
+<span class="p">}</span>
+
+<span class="c1">// File entrypoint (Deno). Node: Readable.toWeb(fs.createReadStream(path))</span>
+<span class="kd">const</span> <span class="nx">file</span> <span class="o">=</span> <span class="k">await</span> <span class="nx">Deno</span><span class="p">.</span><span class="nf">open</span><span class="p">(</span><span class="dl">"</span><span class="s2">./countries.csv</span><span class="dl">"</span><span class="p">)</span>
+<span class="k">await</span> <span class="nf">summarizePopulation</span><span class="p">(</span><span class="nx">file</span><span class="p">.</span><span class="nx">readable</span><span class="p">,</span> <span class="nx">sink</span><span class="p">)</span>
+</code></pre></div></div>
+
+<p><code class="language-plaintext highlighter-rouge">csv({ header: true })</code> consumes the first row as keys and handles quoted fields, doubled-quote escapes, <code class="language-plaintext highlighter-rouge">\n</code> inside quotes, and a leading BOM. <code class="language-plaintext highlighter-rouge">scan</code> emits the accumulator after each chunk (the seed is never emitted).</p>
+
+<hr />
+
+<h2 id="server-sent-events-sse-consumer">Server-Sent Events (SSE) consumer</h2>
+
+<p>Stream a <code class="language-plaintext highlighter-rouge">text/event-stream</code> body, split it into lines, keep <code class="language-plaintext highlighter-rouge">data:</code> lines, and parse each payload as JSON — no <code class="language-plaintext highlighter-rouge">EventSource</code>, so it runs identically on the server and in the browser.</p>
+
+<div class="language-typescript highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">import</span> <span class="p">{</span> <span class="nx">filter</span><span class="p">,</span> <span class="nx">forEach</span><span class="p">,</span> <span class="nx">fromResponse</span><span class="p">,</span> <span class="nx">lines</span><span class="p">,</span> <span class="nx">map</span><span class="p">,</span> <span class="nx">pipe</span> <span class="p">}</span> <span class="k">from</span> <span class="dl">"</span><span class="s2">@sgmonda/streamfu</span><span class="dl">"</span>
+
+<span class="kd">function</span> <span class="nf">sseMessages</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">(</span><span class="nx">source</span><span class="p">:</span> <span class="nx">ReadableStream</span><span class="o">&lt;</span><span class="nb">Uint8Array</span> <span class="o">|</span> <span class="kr">string</span><span class="o">&gt;</span><span class="p">):</span> <span class="nx">ReadableStream</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span> <span class="p">{</span>
+  <span class="k">return</span> <span class="nf">pipe</span><span class="p">(</span>
+    <span class="nx">source</span><span class="p">,</span>
+    <span class="nx">lines</span><span class="p">,</span>
+    <span class="nf">filter</span><span class="p">((</span><span class="na">line</span><span class="p">:</span> <span class="kr">string</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="nx">line</span><span class="p">.</span><span class="nf">startsWith</span><span class="p">(</span><span class="dl">"</span><span class="s2">data:</span><span class="dl">"</span><span class="p">)),</span>
+    <span class="nf">map</span><span class="p">((</span><span class="na">line</span><span class="p">:</span> <span class="kr">string</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="nx">JSON</span><span class="p">.</span><span class="nf">parse</span><span class="p">(</span><span class="nx">line</span><span class="p">.</span><span class="nf">slice</span><span class="p">(</span><span class="dl">"</span><span class="s2">data:</span><span class="dl">"</span><span class="p">.</span><span class="nx">length</span><span class="p">).</span><span class="nf">trim</span><span class="p">())</span> <span class="kd">as </span><span class="nx">T</span><span class="p">),</span>
+  <span class="p">)</span>
+<span class="p">}</span>
+
+<span class="c1">// Network entrypoint</span>
+<span class="kd">const</span> <span class="nx">response</span> <span class="o">=</span> <span class="k">await</span> <span class="nf">fetch</span><span class="p">(</span><span class="nx">url</span><span class="p">,</span> <span class="p">{</span> <span class="na">headers</span><span class="p">:</span> <span class="p">{</span> <span class="na">Accept</span><span class="p">:</span> <span class="dl">"</span><span class="s2">text/event-stream</span><span class="dl">"</span> <span class="p">}</span> <span class="p">})</span>
+<span class="k">await</span> <span class="nf">forEach</span><span class="p">(</span><span class="nx">sseMessages</span><span class="o">&lt;</span><span class="nx">MyEvent</span><span class="o">&gt;</span><span class="p">(</span><span class="nf">fromResponse</span><span class="p">(</span><span class="nx">response</span><span class="p">)),</span> <span class="p">(</span><span class="nx">message</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="nf">handle</span><span class="p">(</span><span class="nx">message</span><span class="p">))</span>
+</code></pre></div></div>
+
+<p>This minimal parser handles the common <code class="language-plaintext highlighter-rouge">data:</code>-only case. For multi-line <code class="language-plaintext highlighter-rouge">data:</code> fields or <code class="language-plaintext highlighter-rouge">event:</code> / <code class="language-plaintext highlighter-rouge">id:</code> metadata, accumulate lines until a blank separator.</p>
+
+<hr />
+
+<h2 id="websocket-feed-consumer">WebSocket feed consumer</h2>
+
+<p>Bridge a <code class="language-plaintext highlighter-rouge">WebSocket</code>’s <code class="language-plaintext highlighter-rouge">message</code> events into a stream with <code class="language-plaintext highlighter-rouge">fromEvents</code>, parse each frame, drop the ones that fail a domain check, and run a side effect per surviving message. Closing the pipeline removes the listener — no leak.</p>
+
+<div class="language-typescript highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">import</span> <span class="p">{</span> <span class="nx">filter</span><span class="p">,</span> <span class="nx">forEach</span><span class="p">,</span> <span class="nx">fromEvents</span><span class="p">,</span> <span class="nx">map</span><span class="p">,</span> <span class="nx">pipe</span> <span class="p">}</span> <span class="k">from</span> <span class="dl">"</span><span class="s2">@sgmonda/streamfu</span><span class="dl">"</span>
+
+<span class="kd">type</span> <span class="nx">Quote</span> <span class="o">=</span> <span class="p">{</span> <span class="na">symbol</span><span class="p">:</span> <span class="kr">string</span><span class="p">;</span> <span class="nl">price</span><span class="p">:</span> <span class="kr">number</span> <span class="p">}</span>
+
+<span class="kd">const</span> <span class="nx">socket</span> <span class="o">=</span> <span class="k">new</span> <span class="nc">WebSocket</span><span class="p">(</span><span class="dl">"</span><span class="s2">wss://feed.example.com</span><span class="dl">"</span><span class="p">)</span>
+<span class="kd">const</span> <span class="nx">messages</span> <span class="o">=</span> <span class="nx">fromEvents</span><span class="o">&lt;</span><span class="nx">MessageEvent</span><span class="o">&lt;</span><span class="kr">string</span><span class="o">&gt;&gt;</span><span class="p">(</span><span class="nx">socket</span><span class="p">,</span> <span class="dl">"</span><span class="s2">message</span><span class="dl">"</span><span class="p">)</span>
+
+<span class="k">await</span> <span class="nf">forEach</span><span class="p">(</span>
+  <span class="nf">pipe</span><span class="p">(</span>
+    <span class="nx">messages</span><span class="p">,</span>
+    <span class="nf">map</span><span class="p">((</span><span class="nx">event</span><span class="p">:</span> <span class="nx">MessageEvent</span><span class="o">&lt;</span><span class="kr">string</span><span class="o">&gt;</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="nx">JSON</span><span class="p">.</span><span class="nf">parse</span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">data</span><span class="p">)</span> <span class="kd">as </span><span class="nx">Quote</span><span class="p">),</span>
+    <span class="nf">filter</span><span class="p">((</span><span class="nx">quote</span><span class="p">:</span> <span class="nx">Quote</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="nx">quote</span><span class="p">.</span><span class="nx">price</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">),</span>
+  <span class="p">),</span>
+  <span class="p">(</span><span class="nx">quote</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="nf">render</span><span class="p">(</span><span class="nx">quote</span><span class="p">),</span>
+<span class="p">)</span>
+</code></pre></div></div>
+
+<p><code class="language-plaintext highlighter-rouge">fromEvents</code>’ queue is unbounded — for a high-frequency feed, add <code class="language-plaintext highlighter-rouge">throttle</code>, <code class="language-plaintext highlighter-rouge">debounce</code>, or <code class="language-plaintext highlighter-rouge">bufferTime</code> downstream to bound memory.</p>
+
+<hr />
+
+<h2 id="grep-a-remote-log-via-fetch-streaming">Grep a remote log via fetch streaming</h2>
+
+<p>Download a large text resource and emit only the lines matching a pattern, with backpressure — the body is never buffered whole, so a multi-GB log costs a constant amount of memory.</p>
+
+<div class="language-typescript highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">import</span> <span class="p">{</span> <span class="nx">filter</span><span class="p">,</span> <span class="nx">forEach</span><span class="p">,</span> <span class="nx">fromResponse</span><span class="p">,</span> <span class="nx">lines</span><span class="p">,</span> <span class="nx">pipe</span> <span class="p">}</span> <span class="k">from</span> <span class="dl">"</span><span class="s2">@sgmonda/streamfu</span><span class="dl">"</span>
+
+<span class="kd">const</span> <span class="nx">response</span> <span class="o">=</span> <span class="k">await</span> <span class="nf">fetch</span><span class="p">(</span><span class="dl">"</span><span class="s2">https://logs.example.com/app.log</span><span class="dl">"</span><span class="p">)</span>
+<span class="k">await</span> <span class="nf">forEach</span><span class="p">(</span>
+  <span class="nf">pipe</span><span class="p">(</span>
+    <span class="nf">fromResponse</span><span class="p">(</span><span class="nx">response</span><span class="p">),</span>
+    <span class="nx">lines</span><span class="p">,</span>
+    <span class="nf">filter</span><span class="p">((</span><span class="nx">line</span><span class="p">:</span> <span class="kr">string</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="sr">/ERROR|FATAL/</span><span class="p">.</span><span class="nf">test</span><span class="p">(</span><span class="nx">line</span><span class="p">)),</span>
+  <span class="p">),</span>
+  <span class="p">(</span><span class="nx">line</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="nf">process</span><span class="p">(</span><span class="nx">line</span><span class="p">),</span>
+<span class="p">)</span>
+</code></pre></div></div>
+
+<p><code class="language-plaintext highlighter-rouge">fromResponse</code> throws synchronously on a non-OK response, so a <code class="language-plaintext highlighter-rouge">500</code> returning an HTML error page fails here instead of being mis-parsed downstream.</p>
+
+<hr />
+
+<h2 id="s3r2-download--transform--upload">S3/R2 download → transform → upload</h2>
+
+<p>Stream an NDJSON object out of a presigned GET URL, keep only error-level lines, re-serialize to NDJSON, and stream the result straight into a presigned PUT URL — Web APIs only, no SDK, no intermediate buffer. The object is never fully resident in memory.</p>
+
+<div class="language-typescript highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">import</span> <span class="p">{</span> <span class="nx">filter</span><span class="p">,</span> <span class="nx">fromResponse</span><span class="p">,</span> <span class="nx">map</span><span class="p">,</span> <span class="nx">ndjson</span><span class="p">,</span> <span class="nx">pipe</span> <span class="p">}</span> <span class="k">from</span> <span class="dl">"</span><span class="s2">@sgmonda/streamfu</span><span class="dl">"</span>
+
+<span class="kd">type</span> <span class="nx">LogLine</span> <span class="o">=</span> <span class="p">{</span> <span class="na">level</span><span class="p">:</span> <span class="kr">string</span><span class="p">;</span> <span class="nl">msg</span><span class="p">:</span> <span class="kr">string</span> <span class="p">}</span>
+
+<span class="kd">const</span> <span class="nx">download</span> <span class="o">=</span> <span class="k">await</span> <span class="nf">fetch</span><span class="p">(</span><span class="nx">presignedGetUrl</span><span class="p">)</span>
+<span class="kd">const</span> <span class="nx">transformed</span> <span class="o">=</span> <span class="nf">pipe</span><span class="p">(</span>
+  <span class="nf">fromResponse</span><span class="p">(</span><span class="nx">download</span><span class="p">),</span>
+  <span class="nx">ndjson</span><span class="o">&lt;</span><span class="nx">LogLine</span><span class="o">&gt;</span><span class="p">(),</span>
+  <span class="nf">filter</span><span class="p">((</span><span class="nx">line</span><span class="p">:</span> <span class="nx">LogLine</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="nx">line</span><span class="p">.</span><span class="nx">level</span> <span class="o">===</span> <span class="dl">"</span><span class="s2">error</span><span class="dl">"</span><span class="p">),</span>
+  <span class="nf">map</span><span class="p">((</span><span class="nx">line</span><span class="p">:</span> <span class="nx">LogLine</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="nx">JSON</span><span class="p">.</span><span class="nf">stringify</span><span class="p">(</span><span class="nx">line</span><span class="p">)</span> <span class="o">+</span> <span class="dl">"</span><span class="se">\n</span><span class="dl">"</span><span class="p">),</span>
+<span class="p">)</span>
+
+<span class="kd">const</span> <span class="nx">body</span> <span class="o">=</span> <span class="nx">transformed</span><span class="p">.</span><span class="nf">pipeThrough</span><span class="p">(</span><span class="k">new</span> <span class="nc">TextEncoderStream</span><span class="p">())</span>
+<span class="kd">const</span> <span class="nx">init</span><span class="p">:</span> <span class="nx">RequestInit</span> <span class="o">=</span> <span class="p">{</span> <span class="na">method</span><span class="p">:</span> <span class="dl">"</span><span class="s2">PUT</span><span class="dl">"</span><span class="p">,</span> <span class="nx">body</span> <span class="p">}</span>
+<span class="p">;(</span><span class="nx">init</span> <span class="kd">as </span><span class="p">{</span> <span class="nl">duplex</span><span class="p">?:</span> <span class="dl">"</span><span class="s2">half</span><span class="dl">"</span> <span class="p">}).</span><span class="nx">duplex</span> <span class="o">=</span> <span class="dl">"</span><span class="s2">half</span><span class="dl">"</span> <span class="c1">// required to send a stream body</span>
+<span class="kd">const</span> <span class="nx">upload</span> <span class="o">=</span> <span class="k">await</span> <span class="nf">fetch</span><span class="p">(</span><span class="nx">presignedPutUrl</span><span class="p">,</span> <span class="nx">init</span><span class="p">)</span>
+<span class="k">if </span><span class="p">(</span><span class="o">!</span><span class="nx">upload</span><span class="p">.</span><span class="nx">ok</span><span class="p">)</span> <span class="k">throw</span> <span class="k">new</span> <span class="nc">Error</span><span class="p">(</span><span class="s2">`upload failed: </span><span class="p">${</span><span class="nx">upload</span><span class="p">.</span><span class="nx">status</span><span class="p">}</span><span class="s2">`</span><span class="p">)</span>
+</code></pre></div></div>
+
+<p><code class="language-plaintext highlighter-rouge">duplex: "half"</code> is required by the Fetch spec to send a streaming request body; it is not yet in the <code class="language-plaintext highlighter-rouge">lib.dom</code> types, hence the assignment. Works on Deno, Node 18+, Bun, and Cloudflare Workers.</p>
+
+      </article>
+      <div class="edit-link">
+        <a href="https://github.com/sgmonda/streamfu/edit/main/docs/recipes.md" target="_blank" rel="noopener">
+          edit this page on GitHub
+        </a>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+  <div class="footer-container">
+    <div class="footer-links">
+      <a href="https://jsr.io/@sgmonda/streamfu" target="_blank" rel="noopener">jsr</a>
+      <span class="footer-sep">/</span>
+      <a href="https://github.com/sgmonda/streamfu" target="_blank" rel="noopener">github</a>
+      <span class="footer-sep">/</span>
+      <a href="https://opensource.org/licenses/MIT" target="_blank" rel="noopener">mit</a>
+    </div>
+    <p class="footer-copy">built by <a href="https://github.com/sgmonda">@sgmonda</a></p>
+  </div>
+</footer>
+
+
+    <script>
+      ;(function () {
+        var theme = "dark"
+        var saved = localStorage.getItem("streamfu-theme")
+        if (saved) {
+          theme = saved
+        } else if (window.matchMedia("(prefers-color-scheme: light)").matches) {
+          theme = "light"
+        }
+        document.documentElement.setAttribute("data-theme", theme)
+
+        window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function (e) {
+          if (!localStorage.getItem("streamfu-theme")) {
+            document.documentElement.setAttribute("data-theme", e.matches ? "dark" : "light")
+          }
+        })
+      })()
+
+      document.addEventListener("DOMContentLoaded", function () {
+        var toggle = document.querySelector(".theme-toggle")
+        if (toggle) {
+          toggle.addEventListener("click", function () {
+            var current = document.documentElement.getAttribute("data-theme")
+            var next = current === "dark" ? "light" : "dark"
+            document.documentElement.setAttribute("data-theme", next)
+            localStorage.setItem("streamfu-theme", next)
+          })
+        }
+
+        var hamburger = document.querySelector(".nav-hamburger")
+        var navLinks = document.querySelector(".nav-links")
+        if (hamburger && navLinks) {
+          hamburger.addEventListener("click", function () {
+            navLinks.classList.toggle("open")
+            hamburger.classList.toggle("open")
+          })
+        }
+
+        var dropdownToggle = document.querySelector(".dropdown-toggle")
+        var dropdown = document.querySelector(".dropdown")
+        if (dropdownToggle && dropdown) {
+          dropdownToggle.addEventListener("click", function (e) {
+            if (window.innerWidth <= 768) {
+              e.preventDefault()
+              dropdown.classList.toggle("open")
+            }
+          })
+        }
+      })
+    </script>
+  </body>
+</html>

@@ -43,4 +43,15 @@ Deno.test("iterate()", async ({ step }) => {
     })
     await assertRejects(() => list(stream), Error, "producer boom")
   })
+
+  await step("terminates cleanly when the consumer cancels mid-stream", async () => {
+    // Producer never returns null on its own — only the consumer's cancel()
+    // can break the loop, which exercises the generator's early-return path.
+    const stream = iterate((i) => i)
+    const reader = stream.getReader()
+    assertEquals((await reader.read()).value, 0)
+    assertEquals((await reader.read()).value, 1)
+    assertEquals((await reader.read()).value, 2)
+    await reader.cancel()
+  })
 })

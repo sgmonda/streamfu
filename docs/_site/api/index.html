@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>API Reference | streamfu</title>
   <meta name="description" content="Functional stream utilities for JavaScript & TypeScript">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap"
-    rel="stylesheet"
+    rel="preload"
+    href="/streamfu/assets/fonts/Sergamon.woff2"
+    as="font"
+    type="font/woff2"
+    crossorigin
   >
   <link rel="stylesheet" href="/streamfu/assets/css/style.css">
 </head>
@@ -64,6 +65,14 @@
         
       
         
+        <a href="/streamfu/recipes" >Recipes</a>
+        
+      
+        
+        <a href="/streamfu/playground" >Playground</a>
+        
+      
+        
         <a href="/streamfu/principles" >Principles</a>
         
       
@@ -85,7 +94,7 @@
       <article class="content">
         <h1 id="api-reference">API Reference</h1>
 
-<p>streamfu provides <strong>22 functions</strong> organized in three categories.</p>
+<p>streamfu provides <strong>23 functions</strong> organized in three categories.</p>
 
 <blockquote>
   <p><strong>Rule of thumb:</strong> If it returns a <code class="language-plaintext highlighter-rouge">ReadableStream</code>, it’s non-consuming. If it returns a <code class="language-plaintext highlighter-rouge">Promise</code>, it consumes the stream.</p>
@@ -221,6 +230,14 @@
     </tr>
     <tr>
       <td><a href="/streamfu/api/consumers#indexof"><code class="language-plaintext highlighter-rouge">indexOf(stream, value)</code></a></td>
+      <td> </td>
+    </tr>
+    <tr>
+      <td><a href="/streamfu/api/consumers#join"><code class="language-plaintext highlighter-rouge">join(stream, separator?)</code></a></td>
+      <td> </td>
+    </tr>
+    <tr>
+      <td><a href="/streamfu/api/consumers#pipeto"><code class="language-plaintext highlighter-rouge">pipeTo(stream, ...fns, sink)</code></a></td>
       <td> </td>
     </tr>
   </tbody>

@@ -1,35 +1,64 @@
-type IReducer<Tin, Taccum> = (acc: Taccum, chunk: Tin, index: number) => Taccum | Promise<Taccum>
+export type StreamReducer<Tin, Taccum> = (acc: Taccum, chunk: Tin, index: number) => Taccum | Promise<Taccum>
 
 /**
- * Reduces a stream into a single value, using the given function. This is similar to the `Array.prototype.reduce` method.
- * NOTE: This consumes the stream so it can't be reused after calling this function.
+ * Reduces a stream to a single value, using the first chunk as the initial accumulator
+ * and invoking `fn` from the second chunk onwards. Mirrors `Array.prototype.reduce`
+ * without `initialValue`. Rejects with `TypeError` when the stream is empty.
  *
- * @param readable Stream to reduce
- * @param fn Function to apply to each chunk, returning the new accumulator value
- * @param initialValue Initial value of the accumulator
- * @returns The final accumulator value
- *
- * @example const sum = await reduce(numReadable, (acc, chunk) => acc + chunk, 0);
- * @example const concat = await reduce(strReadable, (acc, chunk) => acc + chunk, '');
+ * @example const max = await reduce(numbers, (a, b) => Math.max(a, b))
  */
-export const reduce = <Tin = unknown, Taccum = unknown>(
+export function reduce<T>(
+  readable: ReadableStream<T>,
+  fn: (acc: T, chunk: T, index: number) => T | Promise<T>,
+): Promise<T>
+/**
+ * Reduces a stream to a single value, using `initialValue` as the seed and invoking
+ * `fn` from the first chunk onwards (with `index = 0`). Mirrors `Array.prototype.reduce`
+ * with `initialValue`. Resolves to `initialValue` when the stream is empty.
+ *
+ * @example const sum = await reduce(numbers, (acc, n) => acc + n, 0)
+ * @example const concat = await reduce(strings, (acc, s) => acc + s, "")
+ */
+export function reduce<Tin, Taccum>(
   readable: ReadableStream<Tin>,
-  fn: IReducer<Tin, Taccum>,
+  fn: StreamReducer<Tin, Taccum>,
   initialValue: Taccum,
-): Promise<Taccum> => {
-  let acc: Taccum = initialValue
+): Promise<Taccum>
+export function reduce<Tin, Taccum>(
+  readable: ReadableStream<Tin>,
+  fn: StreamReducer<Tin, Taccum>,
+  initialValue?: Taccum,
+): Promise<Taccum> {
+  const hasSeed = arguments.length >= 3
   const reader = readable.getReader()
-  return new Promise((resolve, reject) => {
-    let index = 0
-    reader.read().then(async function process({ done, value }): Promise<void> {
-      if (done) return resolve(acc)
-      try {
-        acc = await fn(acc, value, index++)
-        reader.read().then(process).catch(reject)
-      } catch (err: unknown) {
-        reject(err)
+  return new Promise<Taccum>((resolve, reject) => {
+    let acc: Taccum
+    let index: number
+    const next = (): void => {
+      reader.read().then(async ({ done, value }) => {
+        if (done) return resolve(acc)
+        try {
+          acc = await fn(acc, value as Tin, index++)
+          next()
+        } catch (err) {
+          reject(err)
+        }
+      }).catch(reject)
+    }
+    if (hasSeed) {
+      acc = initialValue as Taccum
+      index = 0
+      next()
+      return
+    }
+    reader.read().then(({ done, value }) => {
+      if (done) {
+        reject(new TypeError("reduce of empty stream with no initial value"))
         return
       }
+      acc = value as unknown as Taccum
+      index = 1
+      next()
     }).catch(reject)
   })
 }

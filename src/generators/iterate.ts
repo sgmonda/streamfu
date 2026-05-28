@@ -3,8 +3,9 @@ import { createReadable } from "../createReadable.ts"
 type Producer<T> = (i: number) => T | null | Promise<T | null>
 
 async function* iterateGen<T>(producer: Producer<T>): AsyncGenerator<T> {
-  for (let i = 0;; i++) {
-    const value = await producer(i)
+  let i = 0
+  while (true) {
+    const value = await producer(i++)
     if (value === null) return
     yield value
   }

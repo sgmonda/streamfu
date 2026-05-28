@@ -2,6 +2,7 @@ import { assertEquals, assertRejects } from "asserts"
 import { createReadable } from "./createReadable.ts"
 import { filter } from "./filter.ts"
 import { list } from "./list.ts"
+import { pipe } from "./pipe.ts"
 
 const TEST_CASES = [{
   title: "filter even numbers",
@@ -85,4 +86,42 @@ Deno.test("filter()", async ({ step }) => {
       assertEquals(observed, expected)
     })
   }
+})
+
+Deno.test("filter() curried form", async ({ step }) => {
+  await step("filter(fn) returns a function", () => {
+    const evens = filter<number>((n) => n % 2 === 0)
+    assertEquals(typeof evens, "function")
+  })
+
+  await step("filter(fn) applied later produces the same result as the direct form", async () => {
+    const input = [1, 2, 3, 4, 5, 6]
+    const fn = (n: number) => n % 2 === 0
+
+    const direct = await list(filter(createReadable(input), fn))
+    const curried = await list(filter(fn)(createReadable(input)))
+
+    assertEquals(curried, direct)
+    assertEquals(curried, [2, 4, 6])
+  })
+
+  await step("curried form composes inside pipe()", async () => {
+    const result = await list(
+      pipe(
+        createReadable([1, 2, 3, 4, 5, 6]),
+        filter<number>((n) => n % 2 === 0),
+      ),
+    )
+    assertEquals(result, [2, 4, 6])
+  })
+
+  await step("curried predicate receives chunk index", async () => {
+    const seen: number[] = []
+    const stream = filter<string>((_, i) => {
+      seen.push(i)
+      return true
+    })(createReadable(["a", "b", "c"]))
+    assertEquals(await list(stream), ["a", "b", "c"])
+    assertEquals(seen, [0, 1, 2])
+  })
 })

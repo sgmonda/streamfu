@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Design Principles | streamfu</title>
   <meta name="description" content="Functional stream utilities for JavaScript & TypeScript">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap"
-    rel="stylesheet"
+    rel="preload"
+    href="/streamfu/assets/fonts/Sergamon.woff2"
+    as="font"
+    type="font/woff2"
+    crossorigin
   >
   <link rel="stylesheet" href="/streamfu/assets/css/style.css">
 </head>
@@ -61,6 +62,14 @@
       
         
         <a href="/streamfu/examples" >Examples</a>
+        
+      
+        
+        <a href="/streamfu/recipes" >Recipes</a>
+        
+      
+        
+        <a href="/streamfu/playground" >Playground</a>
         
       
         
@@ -205,7 +214,7 @@
 <span class="p">)</span>
 </code></pre></div></div>
 
-<p><code class="language-plaintext highlighter-rouge">map()</code> and <code class="language-plaintext highlighter-rouge">pipe()</code> use TypeScript function overloads (up to 9 chained transforms) to provide full type inference through transformation chains. No <code class="language-plaintext highlighter-rouge">any</code>, no type assertions needed.</p>
+<p><code class="language-plaintext highlighter-rouge">map()</code> and <code class="language-plaintext highlighter-rouge">pipe()</code> provide full type inference through transformation chains. The first 9 transforms use specific function overloads (so error messages point at the exact mismatched position); a recursive variadic overload takes over at 10+ to keep inference accurate without a hard limit. No <code class="language-plaintext highlighter-rouge">any</code>, no type assertions needed.</p>
 
 <hr />
 

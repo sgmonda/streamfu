@@ -6,3 +6,11 @@ npm/
 examples/**/package-lock.json
 examples/**/pnpm-lock.yaml
 examples/**/yarn.lock
+
+# Local planning artifacts (meta-plan + per-step deep dives)
+META_PLAN.md
+plans/
+
+# Generated playground bundle (built from mod.ts by `deno task playground:bundle`,
+# locally and in the Pages CI deploy — never committed)
+docs/assets/streamfu.bundle.js

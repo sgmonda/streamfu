@@ -1,9 +1,9 @@
-import { PLATFORM, platform } from "./system/platform.ts"
-
-type IReadable<T> = T extends Iterable<infer U> ? ReadableStream<U> : never
-
 /**
- * Polyfill for ReadableStream.from() for runtimes that don't support it (like Bun)
+ * Polyfill for ReadableStream.from() for runtimes that don't support it.
+ *
+ * `ReadableStream.from()` ships in Deno and Node, but not in Bun nor in any
+ * browser (as of 2026). We feature-detect it rather than branching on the
+ * platform so the right path is taken everywhere, including future runtimes.
  */
 const readableStreamFrom = <T>(iterable: Iterable<T> | AsyncIterable<T>): ReadableStream<T> => {
   return new ReadableStream<T>({
@@ -26,21 +26,26 @@ const readableStreamFrom = <T>(iterable: Iterable<T> | AsyncIterable<T>): Readab
  * @example const numsStream = createReadable([1, 2, 3, 4, 5]);
  * @example const numsStream = createReadable((async function* () { yield 1; yield 2; yield 3; })());
  * @example const numsStream = createReadable(new Set([1, 2, 3, 4, 5]));
- * @example const numsStream = createReadable('12345');
+ * @example const charsStream = createReadable('12345');
  */
-export const createReadable = <T extends Iterable<unknown> | AsyncIterable<unknown>>(iterable: T): IReadable<T> => {
-  if (typeof iterable === "string") {
-    // Hack to support strings as iterables, since ReadableStream.from() fails with strings
-    if (platform === PLATFORM.BUN) {
-      return readableStreamFrom(iterable.split("")) as IReadable<T>
-    }
-    return ReadableStream.from(iterable.split("")) as IReadable<T>
-  }
+export function createReadable(s: string): ReadableStream<string>
+export function createReadable<T>(it: AsyncIterable<T>): ReadableStream<T>
+export function createReadable<T>(it: Iterable<T>): ReadableStream<T>
+// Catch-all for union inputs (data-driven callers); preserves call-site
+// compatibility for heterogeneous arrays.
+export function createReadable(
+  it: Iterable<unknown> | AsyncIterable<unknown> | string,
+): ReadableStream<unknown>
+export function createReadable(
+  iterable: Iterable<unknown> | AsyncIterable<unknown> | string,
+): ReadableStream<unknown> {
+  // Strings are not directly accepted by ReadableStream.from(), so split into chars.
+  const source = typeof iterable === "string" ? iterable.split("") : iterable
 
-  // Use polyfill for Bun since ReadableStream.from() is not available
-  if (platform === PLATFORM.BUN) {
-    return readableStreamFrom(iterable as Iterable<unknown> | AsyncIterable<unknown>) as IReadable<T>
+  // Prefer the native ReadableStream.from() where available (Deno, Node); fall
+  // back to the polyfill on runtimes that lack it (Bun, browsers).
+  if (typeof ReadableStream.from === "function") {
+    return ReadableStream.from(source)
   }
-
-  return ReadableStream.from(iterable) as IReadable<T>
+  return readableStreamFrom(source)
 }

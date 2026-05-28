@@ -16,6 +16,10 @@ main_nav:
     url: /api/
   - title: Examples
     url: /examples
+  - title: Recipes
+    url: /recipes
+  - title: Playground
+    url: /playground
   - title: Principles
     url: /principles
 

@@ -2,6 +2,7 @@ import { assertEquals } from "asserts"
 import { createReadable } from "./createReadable.ts"
 import { list } from "./list.ts"
 import { take } from "./take.ts"
+import { pipe } from "./pipe.ts"
 
 Deno.test("take()", async ({ step }) => {
   await step("returns the first n chunks", async () => {
@@ -22,5 +23,26 @@ Deno.test("take()", async ({ step }) => {
       while (true) yield i++
     }
     assertEquals(await list(take(createReadable(forever()), 4)), [0, 1, 2, 3])
+  })
+})
+
+Deno.test("take() curried form", async ({ step }) => {
+  await step("take(n) returns a function", () => {
+    assertEquals(typeof take<number>(3), "function")
+  })
+
+  await step("curried form matches the direct form", async () => {
+    const input = [1, 2, 3, 4, 5]
+    assertEquals(
+      await list(take<number>(3)(createReadable(input))),
+      await list(take(createReadable(input), 3)),
+    )
+  })
+
+  await step("composes inside pipe()", async () => {
+    const result = await list(
+      pipe(createReadable([1, 2, 3, 4, 5]), take<number>(2)),
+    )
+    assertEquals(result, [1, 2])
   })
 })

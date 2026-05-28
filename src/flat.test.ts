@@ -1,6 +1,7 @@
 import { flat } from "./flat.ts"
 import { createReadable } from "./createReadable.ts"
 import { list } from "./list.ts"
+import { pipe } from "./pipe.ts"
 import { assertEquals } from "asserts/equals"
 
 const TEST_CASES = [{
@@ -72,4 +73,35 @@ Deno.test("flat()", async ({ step }) => {
       assertEquals(observed, expected)
     })
   }
+})
+
+Deno.test("flat() curried form", async ({ step }) => {
+  await step("flat() with no args returns a function (default depth 1)", () => {
+    assertEquals(typeof flat(), "function")
+  })
+
+  await step("flat(depth) returns a function", () => {
+    assertEquals(typeof flat(2), "function")
+  })
+
+  await step("flat() curried matches the direct form with default depth", async () => {
+    const input = [[1, 2], 3, [4, 5]]
+    assertEquals(
+      await list(flat()(createReadable(input))),
+      await list(flat(createReadable(input))),
+    )
+  })
+
+  await step("flat(2) curried matches flat(stream, 2)", async () => {
+    const input = [[1, 2], 3, [4, 5, [9], 10]]
+    assertEquals(
+      await list(flat(2)(createReadable(input))),
+      await list(flat(createReadable(input), 2)),
+    )
+  })
+
+  await step("composes inside pipe()", async () => {
+    const result = await list(pipe(createReadable([[1, 2], [3, 4]]), flat()))
+    assertEquals(result, [1, 2, 3, 4])
+  })
 })

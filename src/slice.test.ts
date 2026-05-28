@@ -2,6 +2,7 @@ import { assertEquals } from "asserts/equals"
 import { createReadable } from "./createReadable.ts"
 import { list } from "./list.ts"
 import { slice } from "./slice.ts"
+import { pipe } from "./pipe.ts"
 
 const TEST_CASES = [{
   title: "empty stream",
@@ -130,4 +131,35 @@ Deno.test("slice()", async ({ step }) => {
       assertEquals(observed, expected)
     })
   }
+})
+
+Deno.test("slice() curried form", async ({ step }) => {
+  await step("slice(start) returns a function", () => {
+    assertEquals(typeof slice<number>(1), "function")
+  })
+
+  await step("slice(start, end) returns a function", () => {
+    assertEquals(typeof slice<number>(1, 3), "function")
+  })
+
+  await step("slice(start) curried matches slice(stream, start)", async () => {
+    const input = [1, 2, 3, 4, 5]
+    assertEquals(
+      await list(slice<number>(2)(createReadable(input))),
+      await list(slice(createReadable(input), 2)),
+    )
+  })
+
+  await step("slice(start, end) curried matches slice(stream, start, end)", async () => {
+    const input = [1, 2, 3, 4, 5]
+    assertEquals(
+      await list(slice<number>(1, 4)(createReadable(input))),
+      await list(slice(createReadable(input), 1, 4)),
+    )
+  })
+
+  await step("composes inside pipe()", async () => {
+    const result = await list(pipe(createReadable([1, 2, 3, 4, 5]), slice<number>(1, 4)))
+    assertEquals(result, [2, 3, 4])
+  })
 })

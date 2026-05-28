@@ -1,4 +1,4 @@
-import { assertEquals } from "asserts"
+import { assert, assertEquals, assertInstanceOf, assertRejects } from "asserts"
 import { createReadable } from "./createReadable.ts"
 import { reduce } from "./reduce.ts"
 
@@ -82,4 +82,119 @@ Deno.test("reduce()", async ({ step }) => {
       }
     }
   }
+})
+
+Deno.test("reduce() without initialValue", async ({ step }) => {
+  await step("uses the first chunk as the accumulator and skips fn for a single-chunk stream", async () => {
+    let calls = 0
+    const result = await reduce(createReadable([42]), (a: number, b: number) => {
+      calls++
+      return a + b
+    })
+    assertEquals(result, 42)
+    assertEquals(calls, 0)
+  })
+
+  await step("invokes fn from the second chunk onwards", async () => {
+    const result = await reduce(createReadable([1, 2, 3, 4]), (a, b) => a + b)
+    assertEquals(result, 10)
+  })
+
+  await step("Math.max without remembering -Infinity", async () => {
+    const result = await reduce(createReadable([4, 1, 9, 3]), (a, b) => Math.max(a, b))
+    assertEquals(result, 9)
+  })
+
+  await step("index starts at 1 when initialValue is omitted (matches Array.prototype.reduce)", async () => {
+    const seen: number[] = []
+    await reduce(createReadable(["a", "b", "c", "d"]), (acc, chunk, index) => {
+      seen.push(index)
+      return acc + chunk
+    })
+    assertEquals(seen, [1, 2, 3])
+  })
+
+  await step("rejects with TypeError on an empty stream", async () => {
+    const err = await assertRejects(() => reduce(createReadable([] as number[]), (a, b) => a + b))
+    assertInstanceOf(err, TypeError)
+    assert(err.message.includes("empty"))
+  })
+
+  await step("async reducer is awaited between chunks", async () => {
+    const result = await reduce(
+      createReadable([1, 2, 3]),
+      async (acc: number, chunk: number) => {
+        await Promise.resolve()
+        return acc + chunk
+      },
+    )
+    assertEquals(result, 6)
+  })
+
+  await step("a rejected reducer propagates without wrapping", async () => {
+    const boom = new Error("reducer crash")
+    const err = await assertRejects(() =>
+      reduce(createReadable([1, 2, 3]), () => {
+        throw boom
+      })
+    )
+    assertEquals(err, boom)
+  })
+
+  await step("upstream error propagates without invoking the reducer past it", async () => {
+    const boom = new Error("upstream crash")
+    const upstream = new ReadableStream<number>({
+      start(controller) {
+        controller.enqueue(1)
+        controller.enqueue(2)
+        controller.error(boom)
+      },
+    })
+    const err = await assertRejects(() => reduce(upstream, (a, b) => a + b))
+    assertEquals(err, boom)
+  })
+})
+
+Deno.test("reduce() backward compat — explicit init still works", async ({ step }) => {
+  await step("index starts at 0 when initialValue is provided", async () => {
+    const seen: number[] = []
+    await reduce(
+      createReadable(["a", "b", "c"]),
+      (acc, chunk, index) => {
+        seen.push(index)
+        return acc + chunk
+      },
+      "",
+    )
+    assertEquals(seen, [0, 1, 2])
+  })
+
+  await step("empty stream with init resolves to init (not a TypeError)", async () => {
+    const result = await reduce(createReadable([] as number[]), (a, b) => a + b, 99)
+    assertEquals(result, 99)
+  })
+
+  await step("init of explicit `undefined` still triggers the seeded path", async () => {
+    // arguments.length distinguishes "omitted" from "undefined", so this should NOT throw.
+    const result = await reduce(
+      createReadable([1, 2]),
+      (acc: number | undefined, chunk: number) => (acc ?? 0) + chunk,
+      undefined,
+    )
+    assertEquals(result, 3)
+  })
+})
+
+Deno.test("reduce() type inference (compile-time)", () => {
+  type _AssertEqual<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false
+  const _checkSeedless = ((): _AssertEqual<
+    ReturnType<typeof reduce<number>>,
+    Promise<number>
+  > => true)()
+  const _checkSeeded = ((): _AssertEqual<
+    ReturnType<typeof reduce<number, string>>,
+    Promise<string>
+  > => true)()
+  assert(_checkSeedless)
+  assert(_checkSeeded)
 })

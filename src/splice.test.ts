@@ -2,6 +2,7 @@ import { assertEquals } from "asserts/equals"
 import { createReadable } from "./createReadable.ts"
 import { splice } from "./splice.ts"
 import { list } from "./list.ts"
+import { pipe } from "./pipe.ts"
 
 const TEST_CASES = [{
   title: "empty stream",
@@ -97,4 +98,43 @@ Deno.test("splice()", async ({ step }) => {
       assertEquals(observed, expected)
     })
   }
+})
+
+Deno.test("splice() curried form", async ({ step }) => {
+  await step("splice(start, replaced) returns a function", () => {
+    assertEquals(typeof splice<number>(1, 1), "function")
+  })
+
+  await step("splice(start, replaced, ...newItems) returns a function", () => {
+    assertEquals(typeof splice<number>(1, 1, 99), "function")
+  })
+
+  await step("curried form matches the direct form (remove only)", async () => {
+    const input = [1, 2, 3, 4, 5]
+    assertEquals(
+      await list(splice<number>(1, 2)(createReadable(input))),
+      await list(splice(createReadable(input), 1, 2)),
+    )
+  })
+
+  await step("curried form matches the direct form (insert without removing)", async () => {
+    const input = [1, 2, 3]
+    assertEquals(
+      await list(splice<number>(1, 0, 99, 100)(createReadable(input))),
+      await list(splice(createReadable(input), 1, 0, 99, 100)),
+    )
+  })
+
+  await step("curried form matches the direct form (replace)", async () => {
+    const input = [1, 2, 3, 4, 5]
+    assertEquals(
+      await list(splice<number>(1, 2, 99)(createReadable(input))),
+      await list(splice(createReadable(input), 1, 2, 99)),
+    )
+  })
+
+  await step("composes inside pipe()", async () => {
+    const result = await list(pipe(createReadable([1, 2, 3, 4, 5]), splice<number>(2, 1, 99)))
+    assertEquals(result, [1, 2, 99, 4, 5])
+  })
 })

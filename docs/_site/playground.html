@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+  <head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Playground | streamfu</title>
+  <meta name="description" content="Functional stream utilities for JavaScript & TypeScript">
+  <link
+    rel="preload"
+    href="/streamfu/assets/fonts/Sergamon.woff2"
+    as="font"
+    type="font/woff2"
+    crossorigin
+  >
+  <link rel="stylesheet" href="/streamfu/assets/css/style.css">
+</head>
+
+  <body>
+    <header class="site-header">
+  <nav class="nav-container">
+    <a href="/streamfu/" class="nav-logo">
+      <span class="nav-logo-carousel">
+        <span class="nav-logo-track">
+          <img src="/streamfu/assets/images/logo-carousel.png" alt="" class="nav-logo-img">
+          <img src="/streamfu/assets/images/logo-carousel.png" alt="" class="nav-logo-img">
+        </span>
+      </span>
+      <span>streamfu</span>
+    </a>
+
+    <button class="nav-hamburger" aria-label="Toggle navigation">
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
+
+    <div class="nav-links">
+      
+        
+        <a href="/streamfu/getting-started" >Getting Started</a>
+        
+      
+        
+        <div class="dropdown">
+          <a href="/streamfu/api/" class="dropdown-toggle ">
+            API
+            <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <div class="dropdown-menu">
+            
+            <a href="/streamfu/api/" >Overview</a>
+            
+            <a href="/streamfu/api/creation" >Creation</a>
+            
+            <a href="/streamfu/api/transformations" >Transformations</a>
+            
+            <a href="/streamfu/api/consumers" >Consumers</a>
+            
+          </div>
+        </div>
+        
+      
+        
+        <a href="/streamfu/examples" >Examples</a>
+        
+      
+        
+        <a href="/streamfu/recipes" >Recipes</a>
+        
+      
+        
+        <a href="/streamfu/playground" >Playground</a>
+        
+      
+        
+        <a href="/streamfu/principles" >Principles</a>
+        
+      
+
+      <a href="https://github.com/sgmonda/streamfu" target="_blank" rel="noopener" class="nav-github">
+        <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+
+      <button class="theme-toggle" aria-label="Toggle theme">
+        <svg class="sun-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        <svg class="moon-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+      </button>
+    </div>
+  </nav>
+</header>
+
+
+    <main class="container">
+      <article class="content">
+        <h1>Playground</h1>
+
+<p>
+  Edit the pipeline and hit <strong>Run</strong> — it executes in <em>your browser</em>, on a build of
+  <a href="https://jsr.io/@sgmonda/streamfu">@sgmonda/streamfu</a> bundled straight from this repository's
+  source. No install, no account. streamfu is built on the Web Streams API, which ships natively in every
+  modern browser, so the same code runs here, on a server, and on the edge.
+</p>
+
+<script type="importmap">
+{ "imports": { "node:process": "/streamfu/assets/shim-process.js" } }
+</script>
+
+<div class="pg">
+  <div class="pg-editor">
+    <div class="pg-bar"><span>editor</span><button id="pg-run" class="pg-run">▶ Run</button></div>
+    <div class="pg-code-wrap">
+      <pre id="pg-highlight" class="pg-highlight" aria-hidden="true"><code class="language-typescript"></code></pre>
+      <textarea id="pg-code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Code editor">
+import { filter, list, map, pipe, range } from "@sgmonda/streamfu"
+
+// Even numbers in [0, 10], doubled — collected into an array.
+const result = await list(
+  pipe(
+    range(0, 10),
+    filter((n) => n % 2 === 0),
+    map((n) => n * 2),
+  ),
+)
+
+console.log(result) // [ 0, 4, 8, 12, 16, 20 ]
+</textarea>
+    </div>
+  </div>
+  <div class="pg-output-wrap">
+    <div class="pg-bar"><span>output</span></div>
+    <pre id="pg-output" class="pg-output">Loading streamfu…</pre>
+  </div>
+</div>
+
+<p class="pg-note">
+  Browser-safe operators only: anything built on Web Streams works (<code>range</code>, <code>map</code>,
+  <code>filter</code>, <code>pipe</code>, <code>scan</code>, <code>list</code>, …). Node-only paths
+  (<code>node:stream</code>, file system) don't run here — see the <a href="/streamfu/recipes">recipes</a>
+  for those.
+</p>
+
+<style>
+  .pg {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+  @media (max-width: 768px) {
+    .pg { grid-template-columns: 1fr; }
+  }
+  .pg-editor, .pg-output-wrap {
+    border: 1px solid var(--color-border-bright);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--color-bg-code);
+    display: flex;
+    flex-direction: column;
+  }
+  .pg-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.4rem 0.75rem;
+    background: var(--color-bg-secondary);
+    border-bottom: 1px solid var(--color-border);
+    font-size: var(--font-size-base);
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .pg-run {
+    font: inherit;
+    font-size: var(--font-size-base);
+    text-transform: none;
+    letter-spacing: 0;
+    cursor: pointer;
+    border: 1px solid var(--color-green);
+    color: var(--color-green);
+    background: var(--color-green-dim);
+    border-radius: 6px;
+    padding: 0.2rem 0.8rem;
+    transition: background 0.15s ease;
+  }
+  .pg-run:hover { background: var(--color-green); color: var(--color-bg); }
+  .pg-run:disabled { opacity: 0.5; cursor: progress; }
+  .pg-code-wrap {
+    position: relative;
+    min-height: 320px;
+  }
+  #pg-code,
+  .pg-highlight,
+  .pg-highlight code {
+    font-family: "Sergamon", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: calc(var(--font-size-base) * 1.0625);
+    line-height: var(--line-height-base);
+    tab-size: 2;
+    white-space: pre;
+    word-spacing: normal;
+    word-break: normal;
+    word-wrap: normal;
+  }
+  .pg-highlight {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 1rem;
+    overflow: auto;
+    background: var(--color-bg-code);
+    color: var(--color-text);
+    pointer-events: none;
+    box-sizing: border-box;
+    border: 0;
+    border-radius: 0;
+  }
+  .pg-highlight::before { content: none; }
+  .pg-highlight code {
+    background: transparent;
+    padding: 0;
+    display: block;
+  }
+  #pg-code {
+    position: relative;
+    color: transparent;
+    caret-color: var(--color-text);
+    background: transparent;
+    border: 0;
+    outline: 0;
+    resize: vertical;
+    padding: 1rem;
+    min-height: 320px;
+    width: 100%;
+    box-sizing: border-box;
+    overflow: auto;
+    white-space: pre;
+  }
+  #pg-code::selection { background: rgba(97, 175, 239, 0.3); }
+  .pg-output {
+    margin: 0;
+    padding: 1rem;
+    min-height: 320px;
+    font-size: calc(var(--font-size-base) * 1.0625);
+    line-height: var(--line-height-base);
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: var(--color-text);
+    overflow: auto;
+    border: 0;
+    border-radius: 0;
+    background: var(--color-bg-code);
+  }
+  .pg-output::before { content: none; }
+  .pg-output .pg-err { color: #f85149; }
+  .pg-note { color: var(--color-text-secondary); font-size: calc(var(--font-size-base) * 1.125); }
+
+  /* ===== Prism One Dark — matches Rouge tokens in style.css ===== */
+  .pg-highlight .token.comment,
+  .pg-highlight .token.prolog,
+  .pg-highlight .token.doctype,
+  .pg-highlight .token.cdata { color: #5c6370; font-style: italic; }
+  .pg-highlight .token.keyword,
+  .pg-highlight .token.boolean,
+  .pg-highlight .token.null { color: #c678dd; }
+  .pg-highlight .token.string,
+  .pg-highlight .token.char,
+  .pg-highlight .token.template-string,
+  .pg-highlight .token.attr-value { color: #98c379; }
+  .pg-highlight .token.regex { color: #56b6c2; }
+  .pg-highlight .token.builtin,
+  .pg-highlight .token.class-name,
+  .pg-highlight .token.namespace { color: #e5c07b; }
+  .pg-highlight .token.function { color: #61afef; }
+  .pg-highlight .token.number,
+  .pg-highlight .token.constant,
+  .pg-highlight .token.symbol { color: #d19a66; }
+  .pg-highlight .token.property,
+  .pg-highlight .token.variable,
+  .pg-highlight .token.tag { color: #e06c75; }
+  .pg-highlight .token.operator,
+  .pg-highlight .token.punctuation,
+  .pg-highlight .token.parameter { color: var(--color-text); }
+  .pg-highlight .token.parameter { opacity: 0.85; }
+</style>
+
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+
+<script type="module">
+  // Built from this repo's mod.ts by `deno task playground:bundle` (locally via
+  // `deno task site`, and in the Pages deploy). So the playground always runs the
+  // project's own source — including fixes not yet published to JSR.
+  const BUNDLE_URL = "/streamfu/assets/streamfu.bundle.js"
+
+  const output = document.getElementById("pg-output")
+  const runBtn = document.getElementById("pg-run")
+  const codeEl = document.getElementById("pg-code")
+  const highlightEl = document.getElementById("pg-highlight")
+  const highlightCode = highlightEl.querySelector("code")
+
+  const syncHighlight = () => {
+    let text = codeEl.value
+    // Trailing newline keeps the last line aligned with the textarea height.
+    if (text[text.length - 1] === "\n") text += " "
+    highlightCode.textContent = text
+    if (window.Prism) window.Prism.highlightElement(highlightCode)
+  }
+  const syncScroll = () => {
+    highlightEl.scrollTop = codeEl.scrollTop
+    highlightEl.scrollLeft = codeEl.scrollLeft
+  }
+  codeEl.addEventListener("input", syncHighlight)
+  codeEl.addEventListener("scroll", syncScroll)
+  codeEl.addEventListener("keydown", (e) => {
+    if (e.key === "Tab") {
+      e.preventDefault()
+      const start = codeEl.selectionStart
+      const end = codeEl.selectionEnd
+      codeEl.value = codeEl.value.slice(0, start) + "  " + codeEl.value.slice(end)
+      codeEl.selectionStart = codeEl.selectionEnd = start + 2
+      syncHighlight()
+    }
+  })
+  syncHighlight()
+
+  const print = (text, isError) => {
+    const line = document.createElement("span")
+    if (isError) line.className = "pg-err"
+    line.textContent = text + "\n"
+    output.appendChild(line)
+  }
+
+  const format = (value) => {
+    if (typeof value === "string") return value
+    try {
+      return JSON.stringify(value, null, 2)
+    } catch {
+      return String(value)
+    }
+  }
+
+  let mod = null
+  try {
+    mod = await import(BUNDLE_URL)
+    output.textContent = "Ready. Hit ▶ Run.\n"
+  } catch (err) {
+    output.textContent = ""
+    print("Could not load the streamfu bundle: " + (err && err.message ? err.message : err), true)
+    print("Install locally instead: npm install @sgmonda/streamfu", true)
+    runBtn.disabled = true
+  }
+
+  // Only runtime exports that are valid identifiers can be injected as parameters.
+  const exportNames = mod ? Object.keys(mod).filter((n) => /^[A-Za-z_$][\w$]*$/.test(n) && n !== "default") : []
+
+  const run = async () => {
+    output.textContent = ""
+    runBtn.disabled = true
+    const captured = {
+      log: (...args) => print(args.map(format).join(" "), false),
+      error: (...args) => print(args.map(format).join(" "), true),
+      warn: (...args) => print(args.map(format).join(" "), false),
+      info: (...args) => print(args.map(format).join(" "), false),
+    }
+    // Strip import lines — streamfu's exports are injected into scope below.
+    const body = codeEl.value.replace(/^\s*import\s[^\n]*$/gm, "")
+    try {
+      const fn = new Function(
+        ...exportNames,
+        "console",
+        "return (async () => {\n" + body + "\n})()",
+      )
+      await fn(...exportNames.map((n) => mod[n]), captured)
+      if (!output.textContent.trim()) print("(no output — call console.log to print)", false)
+    } catch (err) {
+      print(err && err.stack ? err.stack : String(err), true)
+    } finally {
+      runBtn.disabled = false
+    }
+  }
+
+  runBtn.addEventListener("click", run)
+  codeEl.addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+      e.preventDefault()
+      run()
+    }
+  })
+</script>
+
+      </article>
+      <div class="edit-link">
+        <a href="https://github.com/sgmonda/streamfu/edit/main/docs/playground.html" target="_blank" rel="noopener">
+          edit this page on GitHub
+        </a>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+  <div class="footer-container">
+    <div class="footer-links">
+      <a href="https://jsr.io/@sgmonda/streamfu" target="_blank" rel="noopener">jsr</a>
+      <span class="footer-sep">/</span>
+      <a href="https://github.com/sgmonda/streamfu" target="_blank" rel="noopener">github</a>
+      <span class="footer-sep">/</span>
+      <a href="https://opensource.org/licenses/MIT" target="_blank" rel="noopener">mit</a>
+    </div>
+    <p class="footer-copy">built by <a href="https://github.com/sgmonda">@sgmonda</a></p>
+  </div>
+</footer>
+
+
+    <script>
+      ;(function () {
+        var theme = "dark"
+        var saved = localStorage.getItem("streamfu-theme")
+        if (saved) {
+          theme = saved
+        } else if (window.matchMedia("(prefers-color-scheme: light)").matches) {
+          theme = "light"
+        }
+        document.documentElement.setAttribute("data-theme", theme)
+
+        window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function (e) {
+          if (!localStorage.getItem("streamfu-theme")) {
+            document.documentElement.setAttribute("data-theme", e.matches ? "dark" : "light")
+          }
+        })
+      })()
+
+      document.addEventListener("DOMContentLoaded", function () {
+        var toggle = document.querySelector(".theme-toggle")
+        if (toggle) {
+          toggle.addEventListener("click", function () {
+            var current = document.documentElement.getAttribute("data-theme")
+            var next = current === "dark" ? "light" : "dark"
+            document.documentElement.setAttribute("data-theme", next)
+            localStorage.setItem("streamfu-theme", next)
+          })
+        }
+
+        var hamburger = document.querySelector(".nav-hamburger")
+        var navLinks = document.querySelector(".nav-links")
+        if (hamburger && navLinks) {
+          hamburger.addEventListener("click", function () {
+            navLinks.classList.toggle("open")
+            hamburger.classList.toggle("open")
+          })
+        }
+
+        var dropdownToggle = document.querySelector(".dropdown-toggle")
+        var dropdown = document.querySelector(".dropdown")
+        if (dropdownToggle && dropdown) {
+          dropdownToggle.addEventListener("click", function (e) {
+            if (window.innerWidth <= 768) {
+              e.preventDefault()
+              dropdown.classList.toggle("open")
+            }
+          })
+        }
+      })
+    </script>
+  </body>
+</html>

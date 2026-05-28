@@ -1,0 +1,300 @@
+---
+layout: default
+title: Playground
+---
+
+<h1>Playground</h1>
+
+<p>
+  Edit the pipeline and hit <strong>Run</strong> — it executes in <em>your browser</em>, on a build of
+  <a href="https://jsr.io/@sgmonda/streamfu">@sgmonda/streamfu</a> bundled straight from this repository's
+  source. No install, no account. streamfu is built on the Web Streams API, which ships natively in every
+  modern browser, so the same code runs here, on a server, and on the edge.
+</p>
+
+<script type="importmap">
+{ "imports": { "node:process": "{{ '/assets/shim-process.js' | relative_url }}" } }
+</script>
+
+<div class="pg">
+  <div class="pg-editor">
+    <div class="pg-bar"><span>editor</span><button id="pg-run" class="pg-run">▶ Run</button></div>
+    <div class="pg-code-wrap">
+      <pre id="pg-highlight" class="pg-highlight" aria-hidden="true"><code class="language-typescript"></code></pre>
+      <textarea id="pg-code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Code editor">
+import { filter, list, map, pipe, range } from "@sgmonda/streamfu"
+
+// Even numbers in [0, 10], doubled — collected into an array.
+const result = await list(
+  pipe(
+    range(0, 10),
+    filter((n) => n % 2 === 0),
+    map((n) => n * 2),
+  ),
+)
+
+console.log(result) // [ 0, 4, 8, 12, 16, 20 ]
+</textarea>
+    </div>
+  </div>
+  <div class="pg-output-wrap">
+    <div class="pg-bar"><span>output</span></div>
+    <pre id="pg-output" class="pg-output">Loading streamfu…</pre>
+  </div>
+</div>
+
+<p class="pg-note">
+  Browser-safe operators only: anything built on Web Streams works (<code>range</code>, <code>map</code>,
+  <code>filter</code>, <code>pipe</code>, <code>scan</code>, <code>list</code>, …). Node-only paths
+  (<code>node:stream</code>, file system) don't run here — see the <a href="{{ '/recipes' | relative_url }}">recipes</a>
+  for those.
+</p>
+
+<style>
+  .pg {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+  @media (max-width: 768px) {
+    .pg { grid-template-columns: 1fr; }
+  }
+  .pg-editor, .pg-output-wrap {
+    border: 1px solid var(--color-border-bright);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--color-bg-code);
+    display: flex;
+    flex-direction: column;
+  }
+  .pg-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.4rem 0.75rem;
+    background: var(--color-bg-secondary);
+    border-bottom: 1px solid var(--color-border);
+    font-size: var(--font-size-base);
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .pg-run {
+    font: inherit;
+    font-size: var(--font-size-base);
+    text-transform: none;
+    letter-spacing: 0;
+    cursor: pointer;
+    border: 1px solid var(--color-green);
+    color: var(--color-green);
+    background: var(--color-green-dim);
+    border-radius: 6px;
+    padding: 0.2rem 0.8rem;
+    transition: background 0.15s ease;
+  }
+  .pg-run:hover { background: var(--color-green); color: var(--color-bg); }
+  .pg-run:disabled { opacity: 0.5; cursor: progress; }
+  .pg-code-wrap {
+    position: relative;
+    min-height: 320px;
+  }
+  #pg-code,
+  .pg-highlight,
+  .pg-highlight code {
+    font-family: "Sergamon", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: calc(var(--font-size-base) * 1.0625);
+    line-height: var(--line-height-base);
+    tab-size: 2;
+    white-space: pre;
+    word-spacing: normal;
+    word-break: normal;
+    word-wrap: normal;
+  }
+  .pg-highlight {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 1rem;
+    overflow: auto;
+    background: var(--color-bg-code);
+    color: var(--color-text);
+    pointer-events: none;
+    box-sizing: border-box;
+    border: 0;
+    border-radius: 0;
+  }
+  .pg-highlight::before { content: none; }
+  .pg-highlight code {
+    background: transparent;
+    padding: 0;
+    display: block;
+  }
+  #pg-code {
+    position: relative;
+    color: transparent;
+    caret-color: var(--color-text);
+    background: transparent;
+    border: 0;
+    outline: 0;
+    resize: vertical;
+    padding: 1rem;
+    min-height: 320px;
+    width: 100%;
+    box-sizing: border-box;
+    overflow: auto;
+    white-space: pre;
+  }
+  #pg-code::selection { background: rgba(97, 175, 239, 0.3); }
+  .pg-output {
+    margin: 0;
+    padding: 1rem;
+    min-height: 320px;
+    font-size: calc(var(--font-size-base) * 1.0625);
+    line-height: var(--line-height-base);
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: var(--color-text);
+    overflow: auto;
+    border: 0;
+    border-radius: 0;
+    background: var(--color-bg-code);
+  }
+  .pg-output::before { content: none; }
+  .pg-output .pg-err { color: #f85149; }
+  .pg-note { color: var(--color-text-secondary); font-size: calc(var(--font-size-base) * 1.125); }
+
+  /* ===== Prism One Dark — matches Rouge tokens in style.css ===== */
+  .pg-highlight .token.comment,
+  .pg-highlight .token.prolog,
+  .pg-highlight .token.doctype,
+  .pg-highlight .token.cdata { color: #5c6370; font-style: italic; }
+  .pg-highlight .token.keyword,
+  .pg-highlight .token.boolean,
+  .pg-highlight .token.null { color: #c678dd; }
+  .pg-highlight .token.string,
+  .pg-highlight .token.char,
+  .pg-highlight .token.template-string,
+  .pg-highlight .token.attr-value { color: #98c379; }
+  .pg-highlight .token.regex { color: #56b6c2; }
+  .pg-highlight .token.builtin,
+  .pg-highlight .token.class-name,
+  .pg-highlight .token.namespace { color: #e5c07b; }
+  .pg-highlight .token.function { color: #61afef; }
+  .pg-highlight .token.number,
+  .pg-highlight .token.constant,
+  .pg-highlight .token.symbol { color: #d19a66; }
+  .pg-highlight .token.property,
+  .pg-highlight .token.variable,
+  .pg-highlight .token.tag { color: #e06c75; }
+  .pg-highlight .token.operator,
+  .pg-highlight .token.punctuation,
+  .pg-highlight .token.parameter { color: var(--color-text); }
+  .pg-highlight .token.parameter { opacity: 0.85; }
+</style>
+
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+
+<script type="module">
+  // Built from this repo's mod.ts by `deno task playground:bundle` (locally via
+  // `deno task site`, and in the Pages deploy). So the playground always runs the
+  // project's own source — including fixes not yet published to JSR.
+  const BUNDLE_URL = "{{ '/assets/streamfu.bundle.js' | relative_url }}"
+
+  const output = document.getElementById("pg-output")
+  const runBtn = document.getElementById("pg-run")
+  const codeEl = document.getElementById("pg-code")
+  const highlightEl = document.getElementById("pg-highlight")
+  const highlightCode = highlightEl.querySelector("code")
+
+  const syncHighlight = () => {
+    let text = codeEl.value
+    // Trailing newline keeps the last line aligned with the textarea height.
+    if (text[text.length - 1] === "\n") text += " "
+    highlightCode.textContent = text
+    if (window.Prism) window.Prism.highlightElement(highlightCode)
+  }
+  const syncScroll = () => {
+    highlightEl.scrollTop = codeEl.scrollTop
+    highlightEl.scrollLeft = codeEl.scrollLeft
+  }
+  codeEl.addEventListener("input", syncHighlight)
+  codeEl.addEventListener("scroll", syncScroll)
+  codeEl.addEventListener("keydown", (e) => {
+    if (e.key === "Tab") {
+      e.preventDefault()
+      const start = codeEl.selectionStart
+      const end = codeEl.selectionEnd
+      codeEl.value = codeEl.value.slice(0, start) + "  " + codeEl.value.slice(end)
+      codeEl.selectionStart = codeEl.selectionEnd = start + 2
+      syncHighlight()
+    }
+  })
+  syncHighlight()
+
+  const print = (text, isError) => {
+    const line = document.createElement("span")
+    if (isError) line.className = "pg-err"
+    line.textContent = text + "\n"
+    output.appendChild(line)
+  }
+
+  const format = (value) => {
+    if (typeof value === "string") return value
+    try {
+      return JSON.stringify(value, null, 2)
+    } catch {
+      return String(value)
+    }
+  }
+
+  let mod = null
+  try {
+    mod = await import(BUNDLE_URL)
+    output.textContent = "Ready. Hit ▶ Run.\n"
+  } catch (err) {
+    output.textContent = ""
+    print("Could not load the streamfu bundle: " + (err && err.message ? err.message : err), true)
+    print("Install locally instead: npm install @sgmonda/streamfu", true)
+    runBtn.disabled = true
+  }
+
+  // Only runtime exports that are valid identifiers can be injected as parameters.
+  const exportNames = mod ? Object.keys(mod).filter((n) => /^[A-Za-z_$][\w$]*$/.test(n) && n !== "default") : []
+
+  const run = async () => {
+    output.textContent = ""
+    runBtn.disabled = true
+    const captured = {
+      log: (...args) => print(args.map(format).join(" "), false),
+      error: (...args) => print(args.map(format).join(" "), true),
+      warn: (...args) => print(args.map(format).join(" "), false),
+      info: (...args) => print(args.map(format).join(" "), false),
+    }
+    // Strip import lines — streamfu's exports are injected into scope below.
+    const body = codeEl.value.replace(/^\s*import\s[^\n]*$/gm, "")
+    try {
+      const fn = new Function(
+        ...exportNames,
+        "console",
+        "return (async () => {\n" + body + "\n})()",
+      )
+      await fn(...exportNames.map((n) => mod[n]), captured)
+      if (!output.textContent.trim()) print("(no output — call console.log to print)", false)
+    } catch (err) {
+      print(err && err.stack ? err.stack : String(err), true)
+    } finally {
+      runBtn.disabled = false
+    }
+  }
+
+  runBtn.addEventListener("click", run)
+  codeEl.addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+      e.preventDefault()
+      run()
+    }
+  })
+</script>
