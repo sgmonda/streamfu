@@ -13,31 +13,23 @@ export type StreamTuple<T> = { [K in keyof T]: T[K] extends ReadableStream<infer
 export function zip<T extends readonly ReadableStream<unknown>[]>(
   ...readables: T
 ): ReadableStream<StreamTuple<T>> {
-  return new ReadableStream({
+  let readers: ReadableStreamDefaultReader[] | null = null
+  return new ReadableStream<StreamTuple<T>>({
     async pull(controller) {
-      const generator = zipGenerator(...readables)
-      for await (const chunk of generator) {
-        controller.enqueue(chunk)
+      if (!readers) readers = readables.map((s) => s.getReader())
+      const results = await Promise.all(readers.map((r) => r.read()))
+      if (!results.length || results.some(({ done }) => done)) {
+        controller.close()
+        return
       }
-      controller.close()
+      controller.enqueue(results.map(({ value }) => value) as StreamTuple<T>)
+    },
+    async cancel(reason) {
+      if (!readers) return
+      await Promise.all(readers.map(async (r) => {
+        await r.cancel(reason).catch(() => {})
+        r.releaseLock()
+      }))
     },
   })
-}
-
-async function* zipGenerator<T extends readonly ReadableStream<unknown>[]>(
-  ...readables: T
-): AsyncGenerator<StreamTuple<T>> {
-  const readers = readables.map((stream) => stream.getReader())
-  while (true) {
-    const nextTuple = await getNextTuple<T>(readers)
-    if (!nextTuple) break
-    yield nextTuple
-  }
-}
-
-const getNextTuple = async <T>(readers: ReadableStreamDefaultReader[]): Promise<StreamTuple<T> | null> => {
-  const results = await Promise.all(readers.map((reader) => reader.read()))
-  const isFinished = !results.length || results.some(({ done }) => done)
-  if (isFinished) return null
-  return results.map(({ value }) => value) as StreamTuple<T>
 }

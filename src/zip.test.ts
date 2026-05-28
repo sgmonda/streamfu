@@ -62,3 +62,32 @@ Deno.test("zip()", async ({ step }) => {
     })
   }
 })
+
+Deno.test("zip() cancellation", async ({ step }) => {
+  await step("cancelling the output releases the lock on every input", async () => {
+    // Same pattern as partition.test.ts:152-153 — verifies cancel propagates
+    // from the output stream to every upstream reader, so they can be reused
+    // or garbage-collected without leaking the lock.
+    const s1 = createReadable([1, 2, 3, 4, 5])
+    const s2 = createReadable(["a", "b", "c", "d", "e"])
+    const zipped = zip(s1, s2)
+    const reader = zipped.getReader()
+    await reader.read() // force the first pull → opens readers on s1 and s2
+    await reader.cancel("teardown")
+    await new Promise((r) => setTimeout(r, 10))
+    assertEquals(s1.locked, false)
+    assertEquals(s2.locked, false)
+  })
+
+  await step("cancel before the first pull is a no-op on inputs", async () => {
+    // Cancel arrives before any pull has opened the upstream readers — the
+    // operator must short-circuit instead of trying to release locks it never
+    // acquired. The input streams stay unlocked and can be reused.
+    const s1 = createReadable([1, 2, 3])
+    const s2 = createReadable(["a", "b", "c"])
+    const zipped = zip(s1, s2)
+    await zipped.cancel("teardown-before-pull")
+    assertEquals(s1.locked, false)
+    assertEquals(s2.locked, false)
+  })
+})
