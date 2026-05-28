@@ -136,7 +136,11 @@ export const runAsyncPool = <A, B>(
       }
     },
     cancel: async (reason) => {
-      if (!firstError) firstError = { reason: reason ?? new Error("asyncPool: cancelled") }
+      // A cancel without a reason is a clean shutdown signal, not an error:
+      // leave `firstError` null so the pull loop closes via the
+      // `feedDone && inflightTasks === 0 && bufferedResults === 0` branch
+      // instead of surfacing a synthetic `Error("asyncPool: cancelled")`.
+      if (reason !== undefined && !firstError) firstError = { reason }
       feedDone = true
       notify()
       await reader.cancel(reason).catch(() => {})
