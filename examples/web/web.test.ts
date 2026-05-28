@@ -71,7 +71,9 @@ Deno.test("streamfu in a real browser (Astral)", async (t) => {
   })
   const origin = `http://localhost:${(server.addr as Deno.NetAddr).port}`
 
-  const browser = await launch()
+  // CI runners (GitHub Actions) don't ship the SUID sandbox Chromium expects;
+  // pass --no-sandbox there. Locally we keep the default for parity with browsers.
+  const browser = await launch({ args: Deno.env.get("CI") ? ["--no-sandbox"] : [] })
   try {
     const page = await browser.newPage(origin)
 
