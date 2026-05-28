@@ -161,6 +161,32 @@ Deno.test("partition() cancellation", async ({ step }) => {
     await new Promise((r) => setTimeout(r, 10))
     assertEquals(source.locked, false)
   })
+
+  await step("tears down even when releaseLock throws (e.g. pending read)", async () => {
+    // Simulate a runtime where releaseLock throws — exercises the defensive
+    // try/catch in the IIFE's `finally` so an exception there does not become
+    // an unhandled rejection.
+    const reader = ReadableStreamDefaultReader.prototype
+    const original = reader.releaseLock
+    let armed = true
+    reader.releaseLock = function () {
+      if (armed) {
+        armed = false
+        throw new TypeError("forced releaseLock failure")
+      }
+      return original.call(this)
+    }
+    try {
+      const [m, nm] = partition(createReadable([1, 2, 3]), (n) => n % 2 === 0)
+      // Cancel both sides immediately to force the IIFE into its catch/finally.
+      await m.cancel("teardown")
+      await nm.cancel("teardown")
+      // Drain anything queued so all microtasks settle before we assert.
+      await new Promise((r) => setTimeout(r, 10))
+    } finally {
+      reader.releaseLock = original
+    }
+  })
 })
 
 Deno.test("partition() return type", async () => {

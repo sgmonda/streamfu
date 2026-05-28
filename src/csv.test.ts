@@ -150,6 +150,14 @@ Deno.test("csv() arrays mode — errors", async ({ step }) => {
     assert(err instanceof CsvParseError)
   })
 
+  await step("CsvParseError forwards `cause` when provided", () => {
+    const root = new Error("root cause")
+    const err = new CsvParseError(7, "raw,line", { message: "wrapped", cause: root })
+    assertEquals(err.line, 7)
+    assertEquals(err.raw, "raw,line")
+    assertEquals(err.cause, root)
+  })
+
   await step("upstream error propagates without wrapping in CsvParseError", async () => {
     const upstreamError = new Error("upstream boom")
     const upstream = new ReadableStream<string>({

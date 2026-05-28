@@ -125,6 +125,16 @@ Deno.test("ndjson() errors", async ({ step }) => {
     assert(err instanceof NdjsonParseError)
   })
 
+  await step("NdjsonParseError stringifies non-Error causes in the message", () => {
+    // `JSON.parse` always throws SyntaxError in practice, but the constructor
+    // must handle arbitrary causes — exercise the `String(cause)` branch.
+    const err = new NdjsonParseError(3, "raw", "plain string cause")
+    assertEquals(err.line, 3)
+    assertEquals(err.raw, "raw")
+    assertEquals(err.cause, "plain string cause")
+    assert(err.message.includes("plain string cause"))
+  })
+
   await step("valid lines pulled before the error reach the consumer, in order", async () => {
     // Web Streams semantics: controller.error() drops any chunks still queued on the readable
     // side. Within a single fused transform, the consumer keeps whatever it has already pulled

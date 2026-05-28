@@ -93,4 +93,17 @@ Deno.test("inspect() curried form", async ({ step }) => {
     assertEquals(lines.length, 3)
     assert(lines.every((l) => l.startsWith("[p] #")))
   })
+
+  await step("inspect() with no arguments uses default label and sink", async () => {
+    const original = console.error
+    const captured: unknown[] = []
+    console.error = (...args: unknown[]) => captured.push(args[0])
+    try {
+      await list(pipe(createReadable([99]), inspect<number>()))
+    } finally {
+      console.error = original
+    }
+    // No label was provided, so the line starts with `#` (no `[…] ` prefix).
+    assertMatch(String(captured[0]), /^#0 @[\d.]+ms 99$/)
+  })
 })
