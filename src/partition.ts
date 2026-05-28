@@ -78,11 +78,9 @@ const partitionImpl = <T>(readable: ReadableStream<T>, fn: IPredicate<T>): IPart
       await wM.abort(e).catch(() => {})
       await wNM.abort(e).catch(() => {})
     } finally {
-      try {
-        reader.releaseLock()
-      } catch {
-        // reader may be released already or have a pending read; nothing to do.
-      }
+      // releaseLock is safe here: any pending reads were resolved by reader.cancel()
+      // in the catch block above, and the reader is single-owned within this IIFE.
+      reader.releaseLock()
     }
   })()
 
