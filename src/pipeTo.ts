@@ -131,7 +131,9 @@ export async function pipeTo(readable: ReadableStream<any>, ...rest: any[]): Pro
   const writable = rest.pop() as WritableStream<unknown>
   // deno-lint-ignore no-explicit-any
   const transforms = rest as StreamPipeFn<any, any>[]
-  // deno-lint-ignore no-explicit-any
-  const piped = transforms.length === 0 ? readable : pipe(readable, ...transforms as [StreamPipeFn<any, any>])
+  const piped = transforms.length === 0
+    ? readable
+    // deno-lint-ignore no-explicit-any
+    : pipe(readable, ...transforms as [StreamPipeFn<any, any>, ...StreamPipeFn<any, any>[]])
   await piped.pipeTo(writable)
 }
