@@ -4,6 +4,93 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.9.0] - 2026-05-28
+
+This release closes the entire post-v0.8.0 meta-plan: it triples the operator surface, freezes the API contract in [`STABILITY.md`](./STABILITY.md), publishes a benchmark suite, and adds a real-browser test suite. The release is non-breaking — every existing import keeps working.
+
+### Added
+
+#### New operators
+
+- **`mapAsync(stream, fn, { concurrency, ordered })`** — async map with bounded concurrency and order preservation (default `concurrency: 10`, `ordered: true`). Backpressure preserved end-to-end. Errors abort the stream.
+- **`mapSettled(stream, fn, { concurrency, ordered })`** — like `mapAsync` but each chunk produces a tagged `SettledResult` (`{ status: "fulfilled" | "rejected", … }`). The stream never errors due to a failing `fn`.
+- **`catchError(stream, handler)`** — stream-level recovery: `handler(error)` may return a fallback chunk, return `undefined` to close silently, or rethrow.
+- **`scan(stream, fn, init)`** — emits the accumulator after each chunk (count-preserving). Companion to `reduce`.
+- **`find(stream, fn)`** — first-match consumer (symmetric to `indexOf`).
+- **`partition(stream, predicate)`** → `[matching, nonMatching]` — single-evaluation split.
+- **`groupBy(stream, keyFn)`** → `Promise<Map<K, T[]>>` — eager grouping (in-memory).
+- **`groupConsecutive(stream, keyFn)`** — streaming grouping for run-length data.
+- **`unique(stream, keyFn?)`** — Set-based dedup with optional key function.
+- **`uniqueConsecutive(stream, keyFn?)`** — O(1) dedup of consecutive runs.
+- **`ndjson(stream)`** — fused NDJSON parser (decode + split + BOM-strip + `JSON.parse` in a single `TransformStream`). Reports failures with `NdjsonParseError` carrying the 1-indexed line and raw content.
+- **`csv(stream, opts?)`** — RFC 4180 CSV parser: auto-header, explicit `header: [...] as const` (typed keys), or arrays mode. Reports failures with `CsvParseError` (line, column, expected/actual cardinality).
+- **`inspect(stream, label?)`** _(experimental)_ — debug operator: logs every chunk with `[label] #N @t.tms value` and forwards untouched. Default sink is `console.error`. Format is not part of the frozen surface.
+- **`delay(stream, ms)`**, **`throttle(stream, ms)`** (leading edge), **`debounce(stream, ms)`** (trailing edge), **`bufferTime(stream, ms)`** — time-based operators. Scope approved in `STABILITY.md`: no Subjects, schedulers, hot/cold streams, or multicast.
+- **`zipLongest(...streams, { fillValue })`** — variant of `zip` that pads short streams with `fillValue` instead of stopping at the shortest.
+- **`pipeTo(readable, ...transforms, writable)`** — terminal consumer with optional intermediate transforms (variadic, up to 9 with full inference + recursive catch-all).
+- **`fromEvents(target, eventName, opts?)`** — source from DOM/EventTarget events.
+- **`fromPromise(promise)`** — source from a single `Promise<T>`.
+- **`fromResponse(response)`** — source from `fetch()` `Response`. Errors with `FromResponseError`.
+
+#### Architecture & policy
+
+- **[`STABILITY.md`](./STABILITY.md)** — versioning policy (stricter than standard pre-1.0: patches **never** break), API stability table, deprecation policy, v1.0 exit criteria.
+- **[`RECIPES.md`](./RECIPES.md)** — copy-paste workflows: NDJSON ingest, large-CSV aggregation, SSE, WebSocket, fetch streaming, S3/R2 transfer.
+- **In-browser playground** at [`docs/playground.html`](./docs/playground.html) — runs the project's own source (not esm.sh), with syntax highlighting.
+- **`benchmarks/`** — throughput (NDJSON vs raw vs `streaming-iterables`), peak memory, concurrency (`mapAsync` vs serial vs `Promise.all`), stage overhead. Methodology documented in [`benchmarks/README.md`](./benchmarks/README.md).
+
+#### Tests
+
+- **`examples/web/`** — real-browser test suite via Astral (headless Chrome on Deno). Verifies `createReadable`/`range`/`ndjson`/`bufferTime` in a real browser, not a simulated DOM.
+- **Type-level tests**: `src/*.types.test.ts` for `map`, `pipe`, `pipeTo`, `createReadable`, `createWritable`, and `StreamTuple`/`StreamReducer`/etc.
+
+#### Public types
+
+- Renamed and exported: `StreamTransformer<A, B>`, `StreamPipeFn<A, B>`, `StreamReducer<T, A>`, `StreamTuple<T>`, `CreateWritableOptions<T>`.
+- `ConcatSource<T>` for `concat`'s lazy-factory mode.
+- `SettledResult<A, B, E>` for `mapSettled`.
+
+### Changed
+
+#### Curried form on every non-consuming operator
+
+Every non-consuming operator now supports both `op(stream, …args)` and the curried `op(…args)` → `(stream) => stream`. Applies to `map`, `mapAsync`, `mapSettled`, `catchError`, `filter`, `flat`, `flatMap`, `slice`, `splice`, `take`, `drop`, `tap`, `batch`, `partition`, `groupConsecutive`, `unique`, `uniqueConsecutive`, `scan`, `ndjson`, `csv`, `delay`, `throttle`, `debounce`, `bufferTime`, `inspect`. Unlocks `pipe(stream, filter(p), map(f))` instead of `pipe(stream, (s) => filter(s, p), (s) => map(s, f))`.
+
+#### Variadic + recursive type inference
+
+`map(…fns)` and `pipe(…fns)` now support up to 9 chained transforms with full per-position inference, plus a recursive catch-all overload (`MapChainEnd`/`PipeChainEnd`) that preserves typing for 10+ transforms.
+
+#### Operator improvements
+
+- **`branch(stream, n, { maxBuffer })`** — bounded-buffer mode closes the latent memory footgun of `tee()`. Without `maxBuffer` the behavior is the previous (unbounded) one.
+- **`reduce(stream, fn)`** — overload without `initialValue` (mirrors `Array.prototype.reduce`). Empty stream rejects with `TypeError`.
+- **`createReadable`** — typed overloads for `Iterable<T>`, `AsyncIterable<T>` and `string`, plus a feature-detected fallback for runtimes that don't ship `ReadableStream.from()` (see _Fixed_ below).
+- **`createWritable({ write, close?, abort?, highWaterMark? })`** — config-object overload exposes `close`/`abort` hooks and `highWaterMark`. The original `createWritable(fn)` keeps working.
+- **`concat`** — now accepts `Promise<ReadableStream>` and factories `() => ReadableStream | Promise<ReadableStream>`. Lazy factories are only invoked when the previous source is fully drained.
+- **`zip`** — refactored to pull-based: one tuple per `pull` (respects `desiredSize`), readers opened lazily, `cancel(reason)` propagates to every upstream reader and releases the lock.
+- **`ndjson`** — line-splitting and `JSON.parse` fused into a single `TransformStream` (one stage removed from the canonical pipeline).
+
+#### Architecture rule
+
+- **Composition cost is per-stage**: documented under README's _Performance_ section and as a design rule in `CLAUDE.md`. Future operators that internally compose 2+ `TransformStream` must justify why they cannot be fused (precedent: `ndjson`).
+
+#### Docs
+
+- README rewritten to lead with the multi-runtime paradigm (Deno/Node/Bun/Web/Cloudflare).
+- New sections: _When NOT to use streamfu_, _Composing for throughput_, _How streamfu compares_ (vs `streaming-iterables` and RxJS), _Recipes_.
+- Bundle-size badge added.
+- `sideEffects: false` declared for tree-shaking.
+
+### Fixed
+
+- **`createReadable`** and **`range`** crashed in every browser. The previous implementation used `ReadableStream.from()` for `PLATFORM.WEB`, but no browser ships that API as of 2026. Feature-detect and fall back to the existing `readableStreamFrom` polyfill. Streams from native browser APIs (`response.body`, `Blob.stream()`, …) already worked; only the _creation_ side from iterables/strings was affected. A real-browser test (`examples/web/web.test.ts`, D.9) prevents regression.
+
+### Notes
+
+- **Backward compatibility**: every existing v0.8.x import keeps working. All changes are either additive (new operators, new overloads, curried alternatives) or internal refactors that preserve observable behavior.
+- **Coverage**: 100% branch / function / line across `src/` (excluding `src/system/`).
+- **Carry-over polish** for v0.9.1 tracked in [#12](https://github.com/sgmonda/streamfu/issues/12).
+
 ## [0.8.0] - 2026-05-19
 
 ### Added
