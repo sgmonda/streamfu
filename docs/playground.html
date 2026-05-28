@@ -19,7 +19,9 @@ title: Playground
 <div class="pg">
   <div class="pg-editor">
     <div class="pg-bar"><span>editor</span><button id="pg-run" class="pg-run">▶ Run</button></div>
-    <textarea id="pg-code" spellcheck="false" aria-label="Code editor">
+    <div class="pg-code-wrap">
+      <pre id="pg-highlight" class="pg-highlight" aria-hidden="true"><code class="language-typescript"></code></pre>
+      <textarea id="pg-code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Code editor">
 import { filter, list, map, pipe, range } from "@sgmonda/streamfu"
 
 // Even numbers in [0, 10], doubled — collected into an array.
@@ -33,6 +35,7 @@ const result = await list(
 
 console.log(result) // [ 0, 4, 8, 12, 16, 20 ]
 </textarea>
+    </div>
   </div>
   <div class="pg-output-wrap">
     <div class="pg-bar"><span>output</span></div>
@@ -92,12 +95,46 @@ console.log(result) // [ 0, 4, 8, 12, 16, 20 ]
   }
   .pg-run:hover { background: var(--color-green); color: var(--color-bg); }
   .pg-run:disabled { opacity: 0.5; cursor: progress; }
-  #pg-code {
+  .pg-code-wrap {
+    position: relative;
+    min-height: 320px;
+  }
+  #pg-code,
+  .pg-highlight,
+  .pg-highlight code {
     font-family: "Sergamon", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     font-size: calc(var(--font-size-base) * 1.0625);
     line-height: var(--line-height-base);
-    color: var(--color-text);
+    tab-size: 2;
+    white-space: pre;
+    word-spacing: normal;
+    word-break: normal;
+    word-wrap: normal;
+  }
+  .pg-highlight {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 1rem;
+    overflow: auto;
     background: var(--color-bg-code);
+    color: var(--color-text);
+    pointer-events: none;
+    box-sizing: border-box;
+    border: 0;
+    border-radius: 0;
+  }
+  .pg-highlight::before { content: none; }
+  .pg-highlight code {
+    background: transparent;
+    padding: 0;
+    display: block;
+  }
+  #pg-code {
+    position: relative;
+    color: transparent;
+    caret-color: var(--color-text);
+    background: transparent;
     border: 0;
     outline: 0;
     resize: vertical;
@@ -105,8 +142,10 @@ console.log(result) // [ 0, 4, 8, 12, 16, 20 ]
     min-height: 320px;
     width: 100%;
     box-sizing: border-box;
-    tab-size: 2;
+    overflow: auto;
+    white-space: pre;
   }
+  #pg-code::selection { background: rgba(97, 175, 239, 0.3); }
   .pg-output {
     margin: 0;
     padding: 1rem;
@@ -117,10 +156,46 @@ console.log(result) // [ 0, 4, 8, 12, 16, 20 ]
     word-break: break-word;
     color: var(--color-text);
     overflow: auto;
+    border: 0;
+    border-radius: 0;
+    background: var(--color-bg-code);
   }
+  .pg-output::before { content: none; }
   .pg-output .pg-err { color: #f85149; }
   .pg-note { color: var(--color-text-secondary); font-size: calc(var(--font-size-base) * 1.125); }
+
+  /* ===== Prism One Dark — matches Rouge tokens in style.css ===== */
+  .pg-highlight .token.comment,
+  .pg-highlight .token.prolog,
+  .pg-highlight .token.doctype,
+  .pg-highlight .token.cdata { color: #5c6370; font-style: italic; }
+  .pg-highlight .token.keyword,
+  .pg-highlight .token.boolean,
+  .pg-highlight .token.null { color: #c678dd; }
+  .pg-highlight .token.string,
+  .pg-highlight .token.char,
+  .pg-highlight .token.template-string,
+  .pg-highlight .token.attr-value { color: #98c379; }
+  .pg-highlight .token.regex { color: #56b6c2; }
+  .pg-highlight .token.builtin,
+  .pg-highlight .token.class-name,
+  .pg-highlight .token.namespace { color: #e5c07b; }
+  .pg-highlight .token.function { color: #61afef; }
+  .pg-highlight .token.number,
+  .pg-highlight .token.constant,
+  .pg-highlight .token.symbol { color: #d19a66; }
+  .pg-highlight .token.property,
+  .pg-highlight .token.variable,
+  .pg-highlight .token.tag { color: #e06c75; }
+  .pg-highlight .token.operator,
+  .pg-highlight .token.punctuation,
+  .pg-highlight .token.parameter { color: var(--color-text); }
+  .pg-highlight .token.parameter { opacity: 0.85; }
 </style>
+
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
 
 <script type="module">
   // Built from this repo's mod.ts by `deno task playground:bundle` (locally via
@@ -131,6 +206,33 @@ console.log(result) // [ 0, 4, 8, 12, 16, 20 ]
   const output = document.getElementById("pg-output")
   const runBtn = document.getElementById("pg-run")
   const codeEl = document.getElementById("pg-code")
+  const highlightEl = document.getElementById("pg-highlight")
+  const highlightCode = highlightEl.querySelector("code")
+
+  const syncHighlight = () => {
+    let text = codeEl.value
+    // Trailing newline keeps the last line aligned with the textarea height.
+    if (text[text.length - 1] === "\n") text += " "
+    highlightCode.textContent = text
+    if (window.Prism) window.Prism.highlightElement(highlightCode)
+  }
+  const syncScroll = () => {
+    highlightEl.scrollTop = codeEl.scrollTop
+    highlightEl.scrollLeft = codeEl.scrollLeft
+  }
+  codeEl.addEventListener("input", syncHighlight)
+  codeEl.addEventListener("scroll", syncScroll)
+  codeEl.addEventListener("keydown", (e) => {
+    if (e.key === "Tab") {
+      e.preventDefault()
+      const start = codeEl.selectionStart
+      const end = codeEl.selectionEnd
+      codeEl.value = codeEl.value.slice(0, start) + "  " + codeEl.value.slice(end)
+      codeEl.selectionStart = codeEl.selectionEnd = start + 2
+      syncHighlight()
+    }
+  })
+  syncHighlight()
 
   const print = (text, isError) => {
     const line = document.createElement("span")

@@ -21,7 +21,7 @@ function createReadable<T>(it: Iterable<T>): ReadableStream<T>
 
 | Parameter  | Type                                          | Description                                                |
 | ---------- | --------------------------------------------- | ---------------------------------------------------------- |
-| `iterable` | `string \| Iterable<T> \| AsyncIterable<T>`   | Anything iterable: arrays, generators, sets, strings, etc. |
+| `iterable` | `string | Iterable<T> | AsyncIterable<T>`   | Anything iterable: arrays, generators, sets, strings, etc. |
 
 **Returns:** `ReadableStream<T>` (or `ReadableStream<string>` for strings)
 
@@ -62,7 +62,7 @@ function createWritable<T>(opts: CreateWritableOptions<T>): WritableStream<T>
 
 | Parameter | Type                                  | Description                                 |
 | --------- | ------------------------------------- | ------------------------------------------- |
-| `fn`      | `(chunk: T) => void \| Promise<void>` | Called for each chunk written to the stream |
+| `fn`      | `(chunk: T) => void | Promise<void>` | Called for each chunk written to the stream |
 
 **Returns:** `WritableStream<T>`
 
@@ -79,9 +79,9 @@ await someReadable.pipeTo(logStream)
 
 | Option          | Type                                       | Required | Description                                                                                                              |
 | --------------- | ------------------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `write`         | `(chunk: T) => void \| Promise<void>`      | yes      | Called for each chunk written to the stream                                                                              |
-| `close`         | `() => void \| Promise<void>`              | no       | Called once when the writer closes normally (all chunks processed). Use to flush buffered state or release resources     |
-| `abort`         | `(reason?: unknown) => void \| Promise<void>` | no       | Called when the writer is aborted (explicitly or by an upstream error in `pipeTo`). Receives the abort reason            |
+| `write`         | `(chunk: T) => void | Promise<void>`      | yes      | Called for each chunk written to the stream                                                                              |
+| `close`         | `() => void | Promise<void>`              | no       | Called once when the writer closes normally (all chunks processed). Use to flush buffered state or release resources     |
+| `abort`         | `(reason?: unknown) => void | Promise<void>` | no       | Called when the writer is aborted (explicitly or by an upstream error in `pipeTo`). Receives the abort reason            |
 | `highWaterMark` | `number`                                   | no       | Internal queue size. Defaults to `1`. Higher values let more chunks queue before backpressure kicks in                   |
 
 `close` and `abort` are mutually exclusive: a sink sees one of the two, never both. When `write()` itself throws, the writable enters an errored state and neither hook is invoked — wrap the failing operation in `try/catch` inside `write` if you need to react to it.

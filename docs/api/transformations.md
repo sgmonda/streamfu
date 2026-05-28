@@ -58,7 +58,7 @@ function filter<T>(readable: ReadableStream<T>, fn: (chunk: T) => boolean | Prom
 | Parameter  | Type                                        | Description        |
 | ---------- | ------------------------------------------- | ------------------ |
 | `readable` | `ReadableStream<T>`                         | The input stream   |
-| `fn`       | `(chunk: T) => boolean \| Promise<boolean>` | Predicate function |
+| `fn`       | `(chunk: T) => boolean | Promise<boolean>` | Predicate function |
 
 **Returns:** `ReadableStream<T>`
 

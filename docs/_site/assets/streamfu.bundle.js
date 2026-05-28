@@ -207,23 +207,28 @@ var catchErrorImpl = (source, handler) => {
 };
 
 // src/concat.ts
-var concat = (...readables) => {
+var resolveSource = (source) => Promise.resolve(typeof source === "function" ? source() : source);
+var concat = (...sources) => {
   let cursor = 0;
   let reader = null;
   return new ReadableStream2({
     async pull(controller) {
-      while (cursor < readables.length) {
-        if (!reader) reader = readables[cursor].getReader();
-        const { done, value } = await reader.read();
-        if (!done) {
-          controller.enqueue(value);
-          return;
+      try {
+        while (cursor < sources.length) {
+          if (!reader) reader = (await resolveSource(sources[cursor])).getReader();
+          const { done, value } = await reader.read();
+          if (!done) {
+            controller.enqueue(value);
+            return;
+          }
+          reader.releaseLock();
+          reader = null;
+          cursor++;
         }
-        reader.releaseLock();
-        reader = null;
-        cursor++;
+        controller.close();
+      } catch (e) {
+        controller.error(e);
       }
-      controller.close();
     },
     async cancel(reason) {
       if (reader) {
@@ -1284,26 +1289,50 @@ function ndjson(readable) {
   return (r) => ndjsonImpl(r);
 }
 var ndjsonImpl = (readable) => {
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let scanFrom = 0;
   let lineNumber = 0;
   let bomChecked = false;
+  const parseLine = (line, controller) => {
+    lineNumber++;
+    let raw = line;
+    if (!bomChecked) {
+      bomChecked = true;
+      if (raw.charCodeAt(0) === 65279) raw = raw.slice(1);
+    }
+    const trimmed = raw.trim();
+    if (trimmed.length === 0) return;
+    try {
+      controller.enqueue(JSON.parse(trimmed));
+    } catch (e) {
+      controller.error(new NdjsonParseError(lineNumber, raw, e));
+    }
+  };
   const ts = new TransformStream({
-    transform(line, controller) {
-      lineNumber++;
-      let raw = line;
-      if (!bomChecked) {
-        bomChecked = true;
-        if (raw.charCodeAt(0) === 65279) raw = raw.slice(1);
+    transform(chunk, controller) {
+      buffer += typeof chunk === "string" ? chunk : decoder.decode(chunk, {
+        stream: true
+      });
+      let start = 0;
+      for (let i = scanFrom; i < buffer.length; i++) {
+        if (buffer[i] !== "\n") continue;
+        const end = i > 0 && buffer[i - 1] === "\r" ? i - 1 : i;
+        parseLine(buffer.slice(start, end), controller);
+        start = i + 1;
       }
-      const trimmed = raw.trim();
-      if (trimmed.length === 0) return;
-      try {
-        controller.enqueue(JSON.parse(trimmed));
-      } catch (e) {
-        controller.error(new NdjsonParseError(lineNumber, raw, e));
+      buffer = buffer.slice(start);
+      scanFrom = buffer.length;
+    },
+    flush(controller) {
+      if (buffer) {
+        parseLine(buffer, controller);
+        buffer = "";
+        scanFrom = 0;
       }
     }
   });
-  return lines(readable).pipeThrough(ts);
+  return readable.pipeThrough(ts);
 };
 
 // src/partition.ts

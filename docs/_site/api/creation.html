@@ -118,7 +118,7 @@
   <tbody>
     <tr>
       <td><code class="language-plaintext highlighter-rouge">iterable</code></td>
-      <td><code class="language-plaintext highlighter-rouge">string \| Iterable&lt;T&gt; \| AsyncIterable&lt;T&gt;</code></td>
+      <td><code class="language-plaintext highlighter-rouge">string | Iterable&lt;T&gt; | AsyncIterable&lt;T&gt;</code></td>
       <td>Anything iterable: arrays, generators, sets, strings, etc.</td>
     </tr>
   </tbody>
@@ -170,7 +170,7 @@
   <tbody>
     <tr>
       <td><code class="language-plaintext highlighter-rouge">fn</code></td>
-      <td><code class="language-plaintext highlighter-rouge">(chunk: T) =&gt; void \| Promise&lt;void&gt;</code></td>
+      <td><code class="language-plaintext highlighter-rouge">(chunk: T) =&gt; void | Promise&lt;void&gt;</code></td>
       <td>Called for each chunk written to the stream</td>
     </tr>
   </tbody>
@@ -200,19 +200,19 @@
   <tbody>
     <tr>
       <td><code class="language-plaintext highlighter-rouge">write</code></td>
-      <td><code class="language-plaintext highlighter-rouge">(chunk: T) =&gt; void \| Promise&lt;void&gt;</code></td>
+      <td><code class="language-plaintext highlighter-rouge">(chunk: T) =&gt; void | Promise&lt;void&gt;</code></td>
       <td>yes</td>
       <td>Called for each chunk written to the stream</td>
     </tr>
     <tr>
       <td><code class="language-plaintext highlighter-rouge">close</code></td>
-      <td><code class="language-plaintext highlighter-rouge">() =&gt; void \| Promise&lt;void&gt;</code></td>
+      <td><code class="language-plaintext highlighter-rouge">() =&gt; void | Promise&lt;void&gt;</code></td>
       <td>no</td>
       <td>Called once when the writer closes normally (all chunks processed). Use to flush buffered state or release resources</td>
     </tr>
     <tr>
       <td><code class="language-plaintext highlighter-rouge">abort</code></td>
-      <td><code class="language-plaintext highlighter-rouge">(reason?: unknown) =&gt; void \| Promise&lt;void&gt;</code></td>
+      <td><code class="language-plaintext highlighter-rouge">(reason?: unknown) =&gt; void | Promise&lt;void&gt;</code></td>
       <td>no</td>
       <td>Called when the writer is aborted (explicitly or by an upstream error in <code class="language-plaintext highlighter-rouge">pipeTo</code>). Receives the abort reason</td>
     </tr>
