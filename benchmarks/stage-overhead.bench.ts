@@ -1,11 +1,12 @@
 // Stage-overhead benchmark: where the streamfu-vs-streaming-iterables gap comes from.
 //
-// The throughput bench shows streamfu ~2.8× slower than streaming-iterables on NDJSON
+// The throughput bench shows streamfu ~2× slower than streaming-iterables on NDJSON
 // ingest. This decomposes that gap and lands on a non-obvious conclusion: it is NOT the
 // Web Streams primitive that's slow — a *single* TransformStream beats a chain of async
 // generators (which is how streaming-iterables composes). The cost is the NUMBER of
 // chained stages: every `pipeThrough` adds an internal queue + per-chunk microtask
-// scheduling. Idiomatic streamfu uses 4 stages (lines → ndjson → filter → map).
+// scheduling. After the I.1 fusion of ndjson (split + parse in one TransformStream),
+// the idiomatic streamfu pipeline is 3 stages (ndjson → filter → map).
 //
 // The fused / async-generator variants below are illustrative scaffolding, not streamfu
 // APIs — they exist only to attribute the gap.
@@ -19,8 +20,8 @@ const bytes = generateBytes(200_000)
 const chunks = chunk(bytes)
 let sink = 0
 
-// Idiomatic streamfu: 4 chained TransformStreams (ndjson internally = lines + parse).
-Deno.bench("streamfu: 4 operators", { group: "stage-overhead", baseline: true }, async () => {
+// Idiomatic streamfu after I.1: ndjson + filter + map = 3 chained TransformStreams.
+Deno.bench("streamfu: 3 operators (fused ndjson)", { group: "stage-overhead", baseline: true }, async () => {
   sink = 0
   await forEach(
     pipe(streamFrom(chunks), ndjson<Row>(), filter((r: Row) => r.active), map((r: Row) => r.id)),

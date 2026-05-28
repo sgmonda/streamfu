@@ -86,22 +86,22 @@ The honest question isn't "streamfu vs writing readers by hand" — it's "why no
 
 Honesty first: **streamfu is not the throughput winner, and it won't pretend to be.** The trade it makes — composability and bounded memory for a constant per-stage cost — is worth seeing in numbers.
 
-A synthetic NDJSON ingest pipeline (parse → filter ~50% → map → sink). _Apple M4 Max · Deno 2.7.12 · 2026-05-27 — indicative, reproduce with `deno task bench`._
+A synthetic NDJSON ingest pipeline (parse → filter ~50% → map → sink). _Apple M4 Max · Deno 2.7.12 · 2026-05-28 — indicative, reproduce with `deno task bench`._
 
 **Throughput** — 200k rows, 16.23 MB in memory:
 
 | Contender           | Throughput | vs streamfu |
 | ------------------- | ---------- | ----------- |
-| raw Web Streams     | ~297 MB/s  | 6.3× faster |
-| streaming-iterables | ~134 MB/s  | 2.8× faster |
-| streamfu            | ~47 MB/s   | 1×          |
+| raw Web Streams     | ~300 MB/s  | 4.4× faster |
+| streaming-iterables | ~139 MB/s  | 2.0× faster |
+| streamfu            | ~68 MB/s   | 1×          |
 
 **Peak memory** — 2,000,000 rows:
 
 | Variant                     | Peak RSS | Shape      |
 | --------------------------- | -------- | ---------- |
 | raw Web Streams (streaming) | 141 MiB  | bounded    |
-| streamfu (streaming)        | 195 MiB  | bounded    |
+| streamfu (streaming)        | 180 MiB  | bounded    |
 | load all into an array      | 595 MiB  | grows O(n) |
 
 Chaining `TransformStream` stages costs throughput, and an in-memory micro-ingest maximizes that overhead — with real I/O-bound work (a network `fetch()` body, a file or DB cursor) the per-stage cost is amortized against the wait. What you get back is **bounded memory** — like a hand-written reader, unlike materializing everything into an array, whose footprint grows with the dataset.
@@ -110,13 +110,13 @@ Chaining `TransformStream` stages costs throughput, and an in-memory micro-inges
 
 | Contender                                | time/iter | vs serial loop   | Note                      |
 | ---------------------------------------- | --------- | ---------------- | ------------------------- |
-| `Promise.all` (unbounded)                | 6.6 ms    | 700× faster      | no limit — melts real I/O |
-| streamfu `mapAsync({ concurrency: 20 })` | 257.8 ms  | **17.9× faster** | bounded + backpressure    |
+| `Promise.all` (unbounded)                | 6.5 ms    | ~710× faster     | no limit — melts real I/O |
+| streamfu `mapAsync({ concurrency: 20 })` | 266.3 ms  | **17.4× faster** | bounded + backpressure    |
 | serial loop (naive baseline)             | 4.6 s     | 1×               | one task at a time        |
 
-The moment work is I/O-bound, `mapAsync` beats the serial loop a developer reaches for first by ~18×, with a bounded pool. `Promise.all` is faster only because it's unbounded — the kind of fast that exhausts a connection pool in production.
+The moment work is I/O-bound, `mapAsync` beats the serial loop a developer reaches for first by ~17×, with a bounded pool. `Promise.all` is faster only because it's unbounded — the kind of fast that exhausts a connection pool in production.
 
-**Where does the throughput gap come from?** Not the Web Streams primitive — a single fused `TransformStream` (71 ms) actually beats a chain of async generators (107 ms, how streaming-iterables composes). The cost is the **number of chained stages**: every operator is a `pipeThrough` with its own queue and per-chunk scheduling, so the idiomatic 4-stage pipeline pays ~4.8× over one hop. The gap shrinks with fewer operators — and there's room to fuse internally (e.g. `ndjson`), tracked as a follow-up.
+**Where does the throughput gap come from?** Not the Web Streams primitive — a single fused `TransformStream` (71 ms) actually beats a chain of async generators (108 ms, how streaming-iterables composes). The cost is the **number of chained stages**: every operator is a `pipeThrough` with its own queue and per-chunk scheduling, so the idiomatic 3-stage pipeline (since v0.9.0, with `ndjson` internally fused) pays ~3.4× over one hop — ~80 ms per hop. The gap shrinks with fewer operators, which is why composing tightly (or relying on operators that fuse internally) is the lever for throughput.
 
 Pick streamfu when the data is large, infinite, or arriving over time; if it fits in RAM and you just want raw CPU speed, an array wins. Full methodology and how to reproduce: [`benchmarks/`](./benchmarks/).
 

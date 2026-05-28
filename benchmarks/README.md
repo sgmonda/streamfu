@@ -71,59 +71,62 @@ developer would actually write**, which it beats by ~18×, while keeping concurr
 ### Stage overhead
 
 `stage-overhead.bench.ts` decomposes the throughput gap vs streaming-iterables. It runs the
-idiomatic 4-operator streamfu pipeline against two illustrative variants (not streamfu APIs):
-a **single fused `TransformStream`** doing everything in one hop, and the **chained async
-generators** that mirror how streaming-iterables composes.
+idiomatic streamfu pipeline (3 operators after the I.1 fusion of `ndjson`) against two
+illustrative variants (not streamfu APIs): a **single fused `TransformStream`** doing everything
+in one hop, and the **chained async generators** that mirror how streaming-iterables composes.
 
 The conclusion is the opposite of the intuitive one: it is **not** the Web Streams primitive
 that's slow. A single `TransformStream` _beats_ the async-generator chain. The cost is the
 **number of chained stages** — every `pipeThrough` adds an internal queue and per-chunk
 microtask scheduling. So the gap is a function of how many operators you compose, and shrinks
-as you use fewer (or fuse them). See the "performance optimization" phase in the meta-plan.
+as you use fewer (or fuse them); `ndjson` was the first internal fusion (I.1).
 
 ## A snapshot
 
-Apple M4 Max · Deno 2.7.12 (aarch64-apple-darwin) · 2026-05-27.
+Apple M4 Max · Deno 2.7.12 (aarch64-apple-darwin) · 2026-05-28.
 
 **Throughput** — 200k rows, 16.23 MB:
 
 | Contender           | time/iter | throughput | vs streamfu |
 | ------------------- | --------- | ---------- | ----------- |
-| raw Web Streams     | 54.6 ms   | ~297 MB/s  | 6.3× faster |
-| streaming-iterables | 121.3 ms  | ~134 MB/s  | 2.8× faster |
-| streamfu            | 342.3 ms  | ~47 MB/s   | 1×          |
+| raw Web Streams     | 54.0 ms   | ~300 MB/s  | 4.4× faster |
+| streaming-iterables | 117.0 ms  | ~139 MB/s  | 2.0× faster |
+| streamfu            | 237.0 ms  | ~68 MB/s   | 1×          |
 
 **Peak memory** — 2,000,000 rows:
 
 | Variant                     | peak RSS | shape      |
 | --------------------------- | -------- | ---------- |
 | raw Web Streams (streaming) | 141 MiB  | bounded    |
-| streamfu (streaming)        | 195 MiB  | bounded    |
+| streamfu (streaming)        | 180 MiB  | bounded    |
 | load all into array         | 595 MiB  | grows O(n) |
 
 **Concurrency** — 2000 items, 1 ms I/O latency each:
 
 | Contender                             | time/iter | vs serial loop   | note                      |
 | ------------------------------------- | --------- | ---------------- | ------------------------- |
-| Promise.all (unbounded)               | 6.6 ms    | 700× faster      | no limit — melts real I/O |
-| streamfu `mapAsync({concurrency:20})` | 257.8 ms  | **17.9× faster** | bounded + backpressure    |
+| Promise.all (unbounded)               | 6.5 ms    | ~710× faster     | no limit — melts real I/O |
+| streamfu `mapAsync({concurrency:20})` | 266.3 ms  | **17.4× faster** | bounded + backpressure    |
 | serial loop (naive baseline)          | 4.6 s     | 1×               | one task at a time        |
 
 **Stage overhead** — 200k rows, attributing the throughput gap:
 
 | Variant                                     | time/iter | note                                      |
 | ------------------------------------------- | --------- | ----------------------------------------- |
-| streamfu primitive: 1 fused TransformStream | 71.2 ms   | Web Streams, 1 hop — **beats generators** |
-| async generators: 4 stages                  | 107.2 ms  | how streaming-iterables composes          |
-| streamfu: 4 operators                       | 343.2 ms  | idiomatic — 4 `pipeThrough` hops          |
+| streamfu primitive: 1 fused TransformStream | 71.1 ms   | Web Streams, 1 hop — **beats generators** |
+| async generators: 4 stages                  | 108.2 ms  | how streaming-iterables composes          |
+| streamfu: 3 operators (fused ndjson)        | 240.1 ms  | idiomatic — 3 `pipeThrough` hops          |
 
 The gap is **per-stage scheduling**, not the primitive: 1 fused hop (71 ms) is faster than the
-async-generator chain (107 ms); the 4-operator pipeline (343 ms) pays ~4.8× for its 4 hops.
+async-generator chain (108 ms); the 3-operator pipeline (240 ms) pays ~3.4× for its 3 hops
+(~80 ms per hop). The I.1 fusion of `ndjson` (split + parse in one `TransformStream` instead of
+two) brings the canonical pipeline from 4 hops down to 3 — a ~30 % speedup on this workload
+without changing the user's code.
 
 ## How to read this
 
 streamfu is **not** the throughput winner. Chaining `TransformStream` stages
-(`lines → ndjson → filter → map`) adds a real per-stage cost, and an in-memory
+(`ndjson → filter → map`) adds a real per-stage cost, and an in-memory
 micro-ingest like this maximizes that overhead — there's no I/O latency to hide it
 behind. With genuinely I/O-bound work (a `fetch()` body over the network, a file or DB
 cursor), that constant per-stage cost is amortized against the wait.
