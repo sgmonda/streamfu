@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.9.2] - 2026-12-17
+
+Maintenance release. No changes to the library's code or API.
+
+### Security
+
+- Bump the dev-only `vite` in the Cloudflare Workers example from 6.4.1 to 7.3.8 ([CVE-2026-140097](https://github.com/advisories/GHSA-p4f5-76q4-ffq7)). The published package never included it. (`examples/cloudflare-workers/package-lock.json`)
+
 ## [0.9.1] - 2026-05-28
 
 Polish release closing the v0.9.0 code-review tail ([#12](https://github.com/sgmonda/streamfu/issues/12)). All changes are non-breaking.
