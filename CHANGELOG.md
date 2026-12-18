@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.9.3] - 2026-12-18
+
+Maintenance release. No changes to the library's code or API.
+
+### Security
+
+- Bump `json` in the docs site from 2.18.1 to 2.18.5 ([CVE-2026-33210](https://github.com/advisories/GHSA-3m6g-2423-7cp3)), plus `addressable` from 2.8.8 to 2.10.0. Only used for local builds of the documentation; the library does not depend on them. (`docs/Gemfile.lock`)
+
 ## [0.9.2] - 2026-12-17
 
 Maintenance release. No changes to the library's code or API.
